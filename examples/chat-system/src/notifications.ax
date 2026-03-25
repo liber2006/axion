@@ -1,0 +1,53 @@
+#S 0="notifs.json" 1="type" 2="read" 3="system" 4="user_id" 5="notif_prefs.json"
+#D A=O.list.count D=O.hash.uuid G=O.time.now H=O.dict.set K=O.list.filter P=O.list.map
+#D Q=O.list.len
+I store
+I users
+
+@mention
+F(s,s,s,s)->J{C(!@should_notify(a2,"mentions")){R {"ok":false}};C(@is_blocked(a2,a1)){R {"ok":false}};id=D();n={"id":id,$1:"mention","room_id":a0,"sender":a1,$4:a2,"msg_id":a3,$2:false,"ts":G()};@push_list($0,a2,n);{"ok":true,"notif":n}}
+
+@dm_notify
+F(s,s,s)->J{C(!@should_notify(a1,"dms")){R {"ok":false}};C(@is_blocked(a1,a0)){R {"ok":false}};id=D();n={"id":id,$1:"dm","sender":a0,$4:a1,"msg_id":a2,$2:false,"ts":G()};@push_list($0,a1,n);{"ok":true,"notif":n}}
+
+@invite_notify
+F(s,s,s)->J{C(!@should_notify(a2,"invites")){R {"ok":false}};id=D();n={"id":id,$1:"invite","room_id":a0,"sender":a1,$4:a2,$2:false,"ts":G()};@push_list($0,a2,n);{"ok":true,"notif":n}}
+
+@system_notify
+F(s,s)->J{C(!@should_notify(a0,$3)){R {"ok":false}};id=D();n={"id":id,$1:$3,$4:a0,"message":a1,$2:false,"ts":G()};@push_list($0,a0,n);{"ok":true,"notif":n}}
+
+@get_notifs
+F(s)->L{ns=@get_list($0,a0);O.list.rev(ns)}
+
+@get_unread
+F(s)->L{ns=@get_notifs(a0);K(ns,\1{!a0[$2]})}
+
+@mark_read
+F(s)->J{ks=@keys($0);L(k,ks){ns=@get_list($0,k);idx=O.list.findx(ns,\1{a0["id"]==a0});C(idx>=0){n=O.list.get(ns,idx);n=H(n,$2,true);ns=O.list.set(ns,idx,n);@set($0,k,ns)}};{"ok":true}}
+
+@mark_all_read
+F(s)->v{ns=@get_list($0,a0);ns=P(ns,\1{H(a0,$2,true)});@set($0,a0,ns);0}
+
+@clear
+F(s)->v{@set($0,a0,[]);0}
+
+@unread_count
+F(s)->i{ns=@get_unread(a0);Q(ns)}
+
+@extract_mentions
+F(s)->L{ws=O.str.split(a0," ");K(ws,\1{O.str.starts(a0,"@")})|>P(\1{O.str.slice(a0,1,O.str.len(a0))})}
+
+@process_mentions
+F(s,s,s,s)->v{ms=@extract_mentions(a3);L(m,ms){u=@get_by_name(m);C(u!={}){@mention(a0,a1,u["id"],a2)}};0}
+
+@get_prefs
+F(s)->J{C(@has($5,a0)){@get($5,a0)}:{"mentions":true,"dms":true,"invites":true,$3:true}}
+
+@set_pref
+F(s,s,b)->J{p=@get_prefs(a0);p=H(p,a1,a2);@set($5,a0,p);{"ok":true,"prefs":p}}
+
+@should_notify
+F(s,s)->b{p=@get_prefs(a0);C(O.dict.has(p,a1)){O.dict.get(p,a1)}:{true}}
+
+@badge_count
+F(s)->J{ns=@get_unread(a0);mt=A(ns,\1{a0[$1]=="mention"});dm=A(ns,\1{a0[$1]=="dm"});iv=A(ns,\1{a0[$1]=="invite"});sy=A(ns,\1{a0[$1]==$3});{"mentions":mt,"dms":dm,"invites":iv,$3:sy,"total":Q(ns)}}

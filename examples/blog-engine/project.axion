@@ -1,0 +1,21 @@
+name: blog-engine
+version: 0.1.0
+entry: src/main.ax
+ontology: blog.ont
+modules:
+  - src/main.ax
+  - src/posts.ax
+  - src/tags.ax
+  - src/search.ax
+  - src/comments.ax
+  - src/auth.ax
+  - src/feed.ax
+  - src/store.ax
+specs:
+  - specs/posts.spec
+  - specs/tags.spec
+  - specs/search.spec
+  - specs/comments.spec
+  - specs/auth.spec
+  - specs/feed.spec
+  - specs/store.spec

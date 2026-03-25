@@ -1,0 +1,8 @@
+@get_user
+F(i)->J{v=O.db.find("users",a0);v?O.http.ok(v):O.http.notfound("user")}
+
+@create_user
+F(s,s)->J{O.validate.email(a1)?O.http.ok(O.db.insert("users",{"name":a0,"email":a1})):O.http.err("invalid email")}
+
+@list_users
+F(i,i)->L{O.db.findall("users",a0,a1)}

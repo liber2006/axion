@@ -1,0 +1,50 @@
+#S 0="urls" 1="clicks" 2="rates"
+#D A=O.dict.get D=O.dict.set G=O.dict.has H=O.dict.keys K=O.list.push P=O.str.lower
+#D Q=O.dict.del T=O.list.map
+@init
+F(s)->J{C(O.fs.exists(a0)){d=O.fs.read(a0);E(O.conv.json_dec(d),{$0:{},$1:{},$2:{}})}:{{$0:{},$1:{},$2:{}}}}
+
+@save
+F(J,s)->v{O.fs.write(a1,O.conv.json_enc(a0));0}
+
+@put_url
+F(J,s,J)->J{urls=A(a0,$0);urls=D(urls,a1,a2);D(a0,$0,urls)}
+
+@get_url
+F(J,s)->J{urls=A(a0,$0);C(G(urls,a1)){entry=A(urls,a1);C(@is_expired(entry)){R null};entry}:{null}}
+
+@del_url
+F(J,s)->J{urls=A(a0,$0);urls=Q(urls,a1);clicks=A(a0,$1);clicks=Q(clicks,a1);D(D(a0,$0,urls),$1,clicks)}
+
+@has_code
+F(J,s)->b{urls=A(a0,$0);G(urls,a1)}
+
+@list_urls
+F(J,i,i)->L{urls=A(a0,$0);ks=H(urls);total=O.list.len(ks);sl=O.list.slice(ks,a1,O.math.min(a1+a2,total));T(sl,\1{k=a0;entry=A(urls,k);D(entry,"code",k)})}
+
+@count_urls
+F(J)->i{urls=A(a0,$0);O.dict.len(urls)}
+
+@put_click
+F(J,s,J)->J{clicks=A(a0,$1);existing=C(G(clicks,a1)){A(clicks,a1)}:{[]};existing=K(existing,a2);clicks=D(clicks,a1,existing);D(a0,$1,clicks)}
+
+@get_clicks
+F(J,s)->L{clicks=A(a0,$1);C(G(clicks,a1)){A(clicks,a1)}:{[]}}
+
+@is_expired
+F(J)->b{C(G(a0,"expires")){exp=A(a0,"expires");C(exp==null){R false};O.time.now()>exp}:{false}}
+
+@cleanup
+F(J)->J{urls=A(a0,$0);ks=H(urls);v=a0;L(k,ks){entry=A(urls,k);C(@is_expired(entry)){v=@del_url(v,k)}};v}
+
+@put_rate
+F(J,s,f)->J{rates=A(a0,$2);existing=C(G(rates,a1)){A(rates,a1)}:{[]};existing=K(existing,a2);rates=D(rates,a1,existing);D(a0,$2,rates)}
+
+@get_rate
+F(J,s)->L{rates=A(a0,$2);C(G(rates,a1)){A(rates,a1)}:{[]}}
+
+@url_count_by_ip
+F(J,s)->i{urls=A(a0,$0);vs=O.dict.vals(urls);O.list.count(vs,\1{A(a0,"owner_ip")==a1})}
+
+@search
+F(J,s)->L{urls=A(a0,$0);ks=H(urls);q=P(a1);matched=O.list.filter(ks,\1{entry=A(urls,a0);u=P(A(entry,"url"));O.str.contains(u,q)});T(matched,\1{entry=A(urls,a0);D(entry,"code",a0)})}

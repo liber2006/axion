@@ -1,0 +1,149 @@
+{
+  "code_metrics": {
+    "url-shortener": {
+      "Axion (#D+#S)": {
+        "files": 6,
+        "lines": 192,
+        "tokens": 4267,
+        "bytes": 15026
+      },
+      "Axion (expanded)": {
+        "tokens": 4889,
+        "lines": 172,
+        "bytes": 17205
+      },
+      "Python": {
+        "files": 6,
+        "lines": 592,
+        "tokens": 6600,
+        "bytes": 23566
+      },
+      "TypeScript": {
+        "files": 7,
+        "lines": 640,
+        "tokens": 5740,
+        "bytes": 22128
+      },
+      "Rust": {
+        "files": 7,
+        "lines": 895,
+        "tokens": 8691,
+        "bytes": 33239
+      }
+    },
+    "blog-engine": {
+      "Axion (#D+#S)": {
+        "files": 8,
+        "lines": 381,
+        "tokens": 5718,
+        "bytes": 20184
+      },
+      "Axion (expanded)": {
+        "tokens": 6464,
+        "lines": 356,
+        "bytes": 22802
+      },
+      "Python": {
+        "files": 8,
+        "lines": 792,
+        "tokens": 8716,
+        "bytes": 31496
+      },
+      "TypeScript": {
+        "files": 9,
+        "lines": 777,
+        "tokens": 7284,
+        "bytes": 27183
+      },
+      "Rust": {
+        "files": 9,
+        "lines": 1128,
+        "tokens": 11052,
+        "bytes": 40144
+      }
+    },
+    "ecommerce": {
+      "Axion (#D+#S)": {
+        "files": 10,
+        "lines": 321,
+        "tokens": 6912,
+        "bytes": 24344
+      },
+      "Axion (expanded)": {
+        "tokens": 7245,
+        "lines": 284,
+        "bytes": 25519
+      },
+      "Python": {
+        "files": 10,
+        "lines": 1575,
+        "tokens": 19141,
+        "bytes": 70614
+      },
+      "TypeScript": {
+        "files": 11,
+        "lines": 1280,
+        "tokens": 14652,
+        "bytes": 56288
+      },
+      "Rust": {
+        "files": 11,
+        "lines": 1859,
+        "tokens": 20340,
+        "bytes": 76671
+      }
+    },
+    "chat-system": {
+      "Axion (#D+#S)": {
+        "files": 9,
+        "lines": 390,
+        "tokens": 9020,
+        "bytes": 31753
+      },
+      "Axion (expanded)": {
+        "tokens": 9867,
+        "lines": 364,
+        "bytes": 34712
+      },
+      "Python": {
+        "files": 9,
+        "lines": 1460,
+        "tokens": 16534,
+        "bytes": 64444
+      },
+      "TypeScript": {
+        "files": 10,
+        "lines": 1418,
+        "tokens": 14842,
+        "bytes": 56243
+      },
+      "Rust": {
+        "files": 10,
+        "lines": 1716,
+        "tokens": 18105,
+        "bytes": 67108
+      }
+    }
+  },
+  "perf_fib42": {
+    "axion_clang_binary": 33568,
+    "axion_clang_ms": 387.9,
+    "axion_gcc_binary": 33560,
+    "axion_gcc_ms": 385.45,
+    "c_gcc_binary": 33464,
+    "c_gcc_ms": 449.99,
+    "c_clang_binary": 33464,
+    "c_clang_ms": 454.8,
+    "rust_binary": 442888,
+    "rust_ms": 481.24,
+    "python_ms": 36846.35
+  },
+  "compiler_speed": {
+    "axionc_parse_us": 79.5,
+    "axionc_codegen_us": 12.0,
+    "axionc_total_us": 78465.375,
+    "python_transpiler_us": 138.6,
+    "gcc_compile_us": 49674.9,
+    "rustc_compile_us": 92128.7
+  }
+}

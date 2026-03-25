@@ -1,0 +1,111 @@
+@product
+  create: create_product(dict) -> dict
+  get: get_product(str) -> dict
+  list: list_products(dict) -> list
+  update: update_product(str, dict) -> dict
+  delete: delete_product(str) -> void
+  search: search_products(str) -> list
+  by_cat: products_by_category(str) -> list
+  sort_price: sort_by_price(list, str) -> list
+  sort_name: sort_by_name(list) -> list
+  sort_rating: sort_by_rating(list) -> list
+  track_price: record_price_change(str, float) -> void
+  price_hist: get_price_history(str) -> list
+  bulk_import: import_products(list) -> list
+  batch_price: batch_update_prices(dict) -> list
+
+@cart
+  create: create_cart(str) -> dict
+  get: get_cart(str) -> dict
+  add: add_item(str, str, int) -> dict
+  remove: remove_item(str, str) -> dict
+  update_qty: update_quantity(str, str, int) -> dict
+  clear: clear_cart(str) -> dict
+  total: calculate_total(str) -> float
+  item_count: count_items(str) -> int
+  merge: merge_carts(str, str) -> dict
+  abandon: detect_abandoned(float) -> list
+  restore: restore_cart(str) -> dict
+
+@inventory
+  check: check_stock(str) -> int
+  reserve: reserve_stock(str, int) -> bool
+  release: release_stock(str, int) -> void
+  restock: add_stock(str, int) -> int
+  low_alert: low_stock_alerts(int) -> list
+  bulk_check: check_multiple(list) -> dict
+  set_thresh: set_threshold(str, int) -> void
+  history: stock_history(str) -> list
+  available: is_available(str, int) -> bool
+
+@discount
+  create: create_discount(dict) -> dict
+  apply: apply_discount(str, dict) -> dict
+  validate: validate_discount(str, dict) -> bool
+  pct: percentage_discount(float, float) -> float
+  fixed: fixed_discount(float, float) -> float
+  bogo: buy_one_get_one(list) -> list
+  min_purchase: check_minimum(float, float) -> bool
+  expired: is_expired(dict) -> bool
+  stack: stack_discounts(list, dict) -> dict
+  best: find_best_discount(list, dict) -> dict
+
+@checkout
+  start: begin_checkout(str) -> dict
+  validate: validate_cart(str) -> dict
+  apply_disc: apply_discounts(dict, list) -> dict
+  calc_tax: calculate_tax(float, str) -> float
+  calc_ship: calculate_shipping(dict, str) -> float
+  summary: order_summary(dict) -> dict
+  confirm: confirm_order(dict) -> dict
+  cancel: cancel_checkout(str) -> void
+
+@order
+  create: create_order(dict) -> dict
+  get: get_order(str) -> dict
+  status: update_status(str, str) -> dict
+  history: order_history(str) -> list
+  cancel: cancel_order(str) -> dict
+  refund: process_refund(str) -> dict
+  track: get_tracking(str) -> dict
+  search: search_orders(dict) -> list
+  stats: order_statistics(str) -> dict
+
+@user
+  register: register_user(dict) -> dict
+  login: authenticate(str, str) -> dict
+  profile: get_profile(str) -> dict
+  update: update_profile(str, dict) -> dict
+  add_addr: add_address(str, dict) -> dict
+  rm_addr: remove_address(str, str) -> dict
+  set_default: set_default_address(str, str) -> dict
+  passwd: change_password(str, str, str) -> bool
+  deactivate: deactivate_account(str) -> void
+  wishlist_add: add_to_wishlist(str, str) -> dict
+  wishlist_rm: remove_from_wishlist(str, str) -> dict
+  wishlist_get: get_wishlist(str) -> list
+  wish_to_cart: move_wishlist_to_cart(str, str) -> dict
+
+@review
+  create: create_review(dict) -> dict
+  get: get_reviews(str) -> list
+  avg: average_rating(str) -> float
+  sort_date: sort_by_date(list) -> list
+  sort_rating: sort_by_rating(list) -> list
+  helpful: mark_helpful(str) -> dict
+  user_revs: user_reviews(str) -> list
+  can_review: can_user_review(str, str) -> bool
+  summary: review_summary(str) -> dict
+  delete: delete_review(str) -> void
+
+@store
+  load: load_collection(str) -> list
+  save: save_collection(str, list) -> void
+  find_one: find_by_id(str, str) -> dict
+  find_many: find_by_query(str, dict) -> list
+  insert: insert_record(str, dict) -> dict
+  update: update_record(str, str, dict) -> dict
+  delete: delete_record(str, str) -> void
+  count: count_records(str, dict) -> int
+  exists: record_exists(str, str) -> bool
+  backup: backup_store(str) -> void

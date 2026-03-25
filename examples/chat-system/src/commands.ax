@@ -1,0 +1,67 @@
+#S 0="No permission" 1="User not found"
+#D A=O.str.fmt D=O.list.len G=O.list.head H=O.str.join K=O.list.tail
+I users
+I rooms
+I messages
+I moderation
+I notifications
+
+@is_command
+F(s)->b{O.str.starts(a0,"/")}
+
+@parse
+F(s)->J{v=O.str.trim(a0);v=O.str.slice(v,1,O.str.len(v));parts=O.str.split(v," ");C(D(parts)==0){{"cmd":"","args":[]}}:{{"cmd":G(parts),"args":K(parts)}}}
+
+@validate_args
+F(s,L)->b{M(a0){"nick":D(a1)>=1,"join":D(a1)>=1,"leave":true,"whisper":D(a1)>=2,"mute":D(a1)>=1,"kick":D(a1)>=1,"ban":D(a1)>=1,"topic":D(a1)>=1,"invite":D(a1)>=1,"me":D(a1)>=1,"help":true,"clear":true,_:false}}
+
+@exec
+F(s,s,s)->J{p=@parse(a2);cmd=p["cmd"];args=p["args"];C(!@validate_args(cmd,args)){R {"ok":false,"err":A("Invalid args for /{}. Try /help",cmd)}};M(cmd){"nick":@cmd_nick(a0,H(" ",args)),"join":@cmd_join(a0,G(args)),"leave":@cmd_leave(a0,a1),"whisper":@cmd_whisper(a0,G(args),H(" ",K(args))),"mute":@cmd_mute(a0,G(args),a1),"kick":@cmd_kick(a0,G(args),a1),"ban":@cmd_ban(a0,G(args),a1),"topic":@cmd_topic(a0,a1,H(" ",args)),"invite":@cmd_invite(a0,G(args),a1),"me":@cmd_me(a0,a1,H(" ",args)),"help":{"ok":true,"msg":@cmd_help()},"clear":@cmd_clear(a0,a1),_:{"ok":false,"err":A("Unknown command: /{}",cmd)}}}
+
+@cmd_nick
+F(s,s)->J{r=@set_nick(a0,a1);C(r["ok"]){{"ok":true,"msg":A("Nickname changed to {}",a1)}}:{r}}
+
+@cmd_join
+F(s,s)->J{rm=@get_by_name(a1);C(rm=={}){R {"ok":false,"err":A("Room '{}' not found",a1)}};r=@join(rm["id"],a0);C(r["ok"]){@system_msg(rm["id"],A("{} joined the room",a0));{"ok":true,"msg":A("Joined room {}",a1),"room_id":rm["id"]}}:{r}}
+
+@cmd_leave
+F(s,s)->J{r=@leave(a1,a0);C(r["ok"]){@system_msg(a1,A("{} left the room",a0));{"ok":true,"msg":"Left the room"}}:{r}}
+
+@cmd_whisper
+F(s,s,s)->J{u=@get_by_name(a1);C(u=={}){R {"ok":false,"err":A("User '{}' not found",a1)}};r=@dm(a0,u["id"],a2);C(r["ok"]){@dm_notify(a0,u["id"],r["message"]["id"]);{"ok":true,"msg":A("[whisper to {}]: {}",a1,a2)}}:{r}}
+
+@cmd_mute
+F(s,s,s)->J{C(!@has_perm(a2,a0,"mute")){R {"ok":false,"err":$0}};u=@get_by_name(a1);C(u=={}){R {"ok":false,"err":$1}};@mute(a2,u["id"],10);@system_msg(a2,A("{} was muted for 10 minutes",a1));{"ok":true,"msg":A("Muted {}",a1)}}
+
+@cmd_kick
+F(s,s,s)->J{C(!@has_perm(a2,a0,"kick")){R {"ok":false,"err":$0}};u=@get_by_name(a1);C(u=={}){R {"ok":false,"err":$1}};@leave(a2,u["id"]);@system_msg(a2,A("{} was kicked",a1));{"ok":true,"msg":A("Kicked {}",a1)}}
+
+@cmd_ban
+F(s,s,s)->J{C(!@has_perm(a2,a0,"ban")){R {"ok":false,"err":$0}};u=@get_by_name(a1);C(u=={}){R {"ok":false,"err":$1}};@ban(a2,u["id"],"Banned by moderator");@leave(a2,u["id"]);@system_msg(a2,A("{} was banned",a1));{"ok":true,"msg":A("Banned {}",a1)}}
+
+@cmd_topic
+F(s,s,s)->J{C(!@has_perm(a1,a0,"topic")){R {"ok":false,"err":$0}};@set_topic(a1,a2);@system_msg(a1,A("Topic changed to: {}",a2));{"ok":true,"msg":A("Topic set: {}",a2)}}
+
+@cmd_invite
+F(s,s,s)->J{C(!@has_perm(a2,a0,"invite")){R {"ok":false,"err":$0}};u=@get_by_name(a1);C(u=={}){R {"ok":false,"err":$1}};@invite(a2,a0,u["id"]);@invite_notify(a2,a0,u["id"]);{"ok":true,"msg":A("Invited {}",a1)}}
+
+@cmd_me
+F(s,s,s)->J{@send(a1,a0,A("* {} {}",a0,a2),"system")}
+
+@cmd_clear
+F(s,s)->J{@mark_all_read(a0);@clear(a0);{"ok":true,"msg":"Notifications cleared"}}
+
+@cmd_help
+F()->s{"Commands:
+  /nick <name>       - Change nickname
+  /join <room>       - Join a room
+  /leave             - Leave current room
+  /whisper <user> <msg> - Send private message
+  /mute <user>       - Mute user (mod+)
+  /kick <user>       - Kick user (mod+)
+  /ban <user>        - Ban user (admin)
+  /topic <text>      - Set room topic (mod+)
+  /invite <user>     - Invite user to room
+  /me <action>       - Action message
+  /clear             - Clear notifications
+  /help              - Show this help"}

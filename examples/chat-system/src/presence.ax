@@ -1,0 +1,45 @@
+#S 0="presence.json" 1="online" 2="last_seen.json" 3="offline" 4="heartbeats.json"
+#D A=O.time.now D=O.math.floor G=O.conv.itoa H=O.str.fmt K=O.dict.keys P=O.dict.get
+I store
+
+@set_online
+F(s)->v{@set($0,a0,$1);@set($4,a0,A());@set($2,a0,A());0}
+
+@set_away
+F(s)->v{@set($0,a0,"away");@set($2,a0,A());0}
+
+@set_offline
+F(s)->v{@set($0,a0,$3);@set($2,a0,A());0}
+
+@get
+F(s)->s{C(@has($0,a0)){v=@get($0,a0);C(v!=""){v}:{$3}}:{$3}}
+
+@get_all
+F()->J{@load($0)}
+
+@heartbeat
+F(s)->v{@set($4,a0,A());C(@get(a0)!=$1){@set_online(a0)};0}
+
+@check_stale
+F(f)->L{hb=@load($4);now=A();ks=K(hb);O.list.filter(ks,\1{v=P(hb,a0);now-v>a0})}
+
+@cleanup
+F(f)->i{stale=@check_stale(a0);L(uid,stale){@set_offline(uid)};O.list.len(stale)}
+
+@get_last_seen
+F(s)->f{C(@has($2,a0)){v=@get($2,a0);C(v!=""){v}:{0.0}}:{0.0}}
+
+@online_count
+F()->i{p=@load($0);ks=K(p);O.list.count(ks,\1{P(p,a0)==$1})}
+
+@room_presence
+F(s,L)->J{v={};L(uid,a1){v=O.dict.set(v,uid,@get(uid))};v}
+
+@format_status
+F(s)->s{st=@get(a0);C(st==$1){$1}:{C(st=="away"){ls=@get_last_seen(a0);el=A()-ls;m=D(el/60.0);H("away ({}m)",G(m))}:{ls=@get_last_seen(a0);C(ls>0.0){el=A()-ls;m=D(el/60.0);C(m<60){H("offline ({}m ago)",G(m))}:{h=D(m/60);H("offline ({}h ago)",G(h))}}:{$3}}}}
+
+@bulk_offline
+F(L)->v{L(uid,a0){@set_offline(uid)};0}
+
+@is_online
+F(s)->b{@get(a0)==$1}

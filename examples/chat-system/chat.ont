@@ -1,0 +1,116 @@
+@room
+  create: create_room(str, str, bool) -> J
+  join: join_room(str, str) -> J
+  leave: leave_room(str, str) -> J
+  list: list_rooms() -> L
+  get: get_room(str) -> J
+  members: get_members(str) -> L
+  set_topic: set_topic(str, str) -> J
+  set_private: set_private(str, bool) -> J
+  pin_msg: pin_message(str, str) -> J
+  unpin_msg: unpin_message(str, str) -> J
+  pins: get_pins(str) -> L
+  set_role: set_member_role(str, str, str) -> J
+  get_role: get_member_role(str, str) -> str
+  has_perm: check_permission(str, str, str) -> bool
+  invite: invite_user(str, str) -> J
+  delete: delete_room(str) -> v
+  transfer: transfer_ownership(str, str) -> J
+
+@user
+  register: register_user(str, str) -> J
+  login: login_user(str, str) -> J
+  logout: logout_user(str) -> v
+  profile: get_profile(str) -> J
+  update: update_profile(str, J) -> J
+  nick: set_nickname(str, str) -> J
+  online: get_online_users() -> L
+  last_seen: get_last_seen(str) -> float
+  status: set_status(str, str) -> J
+  avatar: set_avatar(str, str) -> J
+  block: block_user(str, str) -> J
+  unblock: unblock_user(str, str) -> J
+  blocked: get_blocked(str) -> L
+
+@msg
+  send: send_message(str, str, str, str) -> J
+  edit: edit_message(str, str) -> J
+  delete: delete_message(str) -> v
+  get: get_message(str) -> J
+  history: get_history(str, int, int) -> L
+  search: search_messages(str, str) -> L
+  react: add_reaction(str, str, str) -> J
+  unreact: remove_reaction(str, str, str) -> J
+  reactions: get_reactions(str) -> L
+  pin: pin_message(str) -> J
+  unpin: unpin_message(str) -> J
+  read: mark_read(str, str, str) -> J
+  last_read: get_last_read(str, str) -> str
+  typing: set_typing(str, str, bool) -> v
+  who_typing: get_typing(str) -> L
+  attach: attach_file(str, J) -> J
+  thread: get_thread(str) -> L
+
+@cmd
+  parse: parse_command(str) -> J
+  exec: execute_command(str, str, str) -> J
+  nick: cmd_nick(str, str) -> J
+  join: cmd_join(str, str) -> J
+  leave: cmd_leave(str, str) -> J
+  whisper: cmd_whisper(str, str, str) -> J
+  mute: cmd_mute(str, str, str) -> J
+  kick: cmd_kick(str, str, str) -> J
+  ban: cmd_ban(str, str, str) -> J
+  help: cmd_help() -> str
+  topic: cmd_topic(str, str, str) -> J
+  invite: cmd_invite(str, str, str) -> J
+
+@mod
+  mute: mute_user(str, str, int) -> J
+  unmute: unmute_user(str, str) -> J
+  is_muted: check_muted(str, str) -> bool
+  ban: ban_user(str, str, str) -> J
+  unban: unban_user(str, str) -> J
+  is_banned: check_banned(str, str) -> bool
+  filter: word_filter(str) -> str
+  add_filter: add_filter_word(str) -> v
+  rm_filter: remove_filter_word(str) -> v
+  filters: get_filter_words() -> L
+  spam: check_spam(str, str) -> bool
+  rate: check_rate_limit(str) -> bool
+  warn: warn_user(str, str, str) -> J
+  warns: get_warnings(str) -> L
+  audit: get_audit_log(str) -> L
+
+@notif
+  mention: notify_mention(str, str, str) -> J
+  dm: notify_dm(str, str) -> J
+  invite: notify_invite(str, str, str) -> J
+  system: notify_system(str, str) -> J
+  get: get_notifications(str) -> L
+  read: mark_notification_read(str) -> J
+  clear: clear_notifications(str) -> v
+  unread: unread_count(str) -> int
+  prefs: get_prefs(str) -> J
+  set_pref: set_pref(str, str, bool) -> J
+
+@pres
+  online: set_online(str) -> v
+  away: set_away(str) -> v
+  offline: set_offline(str) -> v
+  get: get_presence(str) -> str
+  list: get_all_presence() -> J
+  heartbeat: heartbeat(str) -> v
+  stale: check_stale(float) -> L
+
+@store
+  load: load_data(str) -> J
+  save: save_data(str, J) -> v
+  get: get_key(str, str) -> any
+  set: set_key(str, str, any) -> v
+  del: delete_key(str, str) -> v
+  keys: list_keys(str) -> L
+  exists: key_exists(str, str) -> bool
+  backup: backup_data(str) -> v
+  restore: restore_data(str) -> v
+  migrate: migrate_data(str, str) -> v

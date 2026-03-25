@@ -1,0 +1,50 @@
+#S 0="Method not allowed" 1="POST" 2="quantity" 3="product_id" 4="DELETE" 5="code"
+#S 6="session" 7="user_id" 8="Unknown checkout action"
+#D A=O.http.ok D=O.http.err G=O.str.split H=O.list.len K=O.dict.has P=O.list.get
+#D Q=O.io.println T=O.dict.set U=O.str.len V=O.conv.json_enc X=O.http.notfound
+#D Y=O.list.head Z=O.list.last
+I products
+I cart
+I inventory
+I discounts
+I checkout
+I orders
+I users
+I reviews
+I store
+
+@main
+F()->v{O.log.info("E-Commerce API starting...");C(!O.fs.exists("data")){O.fs.mkdir("data")};Q("E-Commerce Cart API v0.1.0");Q("Routes: /products /cart /checkout /orders /users /reviews /inventory /discounts");W(true){line=O.io.readln();req=E(O.conv.json_dec(line),{});C(K(req,"method")){res=@route(req["method"],req["path"],E(req["body"],{}));Q(V(res))}:{Q(V(D("Invalid request")))}}}
+
+@route
+F(s,s,J)->J{seg=Y(O.list.tail(G(a1,"/")));M(seg){"products":@r_products(a0,a1,a2),"cart":@r_cart(a0,a1,a2),"checkout":@r_checkout(a0,a1,a2),"orders":@r_orders(a0,a1,a2),"users":@r_users(a0,a1,a2),"reviews":@r_reviews(a0,a1,a2),"inventory":@r_inventory(a0,a1,a2),"discounts":@r_discounts(a0,a1,a2),_:X("Unknown route")}}
+
+@r_products
+F(s,s,J)->J{id=@extract_id(a1);M(a0){"GET":C(U(id)>0){@get(id)}:{C(K(a2,"search")){@search(a2["search"])}:{ps=@list_all(a2);C(K(a2,"sort")){M(a2["sort"]){"price":@sort_price(ps,E(a2["dir"],"asc")),"name":@sort_name(ps),"rating":@sort_rating(ps),_:ps}}:{ps}}},$1:C(K(a2,"bulk")){@bulk_import(a2["products"])}:{@create(a2)},"PUT":C(K(a2,"batch_prices")){@batch_price(a2["batch_prices"])}:{@update(id,a2)},$4:@delete(id),_:D($0)}}
+
+@r_cart
+F(s,s,J)->J{uid=E(a2[$7],"");parts=G(a1,"/");action=C(H(parts)>2){P(parts,2)}:{""};M(a0){"GET":M(action){"total":@total(uid),"count":A({"count":@item_count(uid)}),"abandoned":A(@abandoned(E(a2["hours"],24.0))),"validate":@validate_items(uid),_:A(@get(uid))},$1:M(action){"add":@add(uid,a2[$3],E(a2[$2],1)),"merge":@merge(uid,a2["guest_cart_id"]),"coupon":@apply_coupon(uid,a2[$5]),"restore":@restore(a2["cart_id"]),_:D("Unknown cart action")},"PUT":@update_qty(uid,a2[$3],a2[$2]),$4:M(action){"item":@remove(uid,a2[$3]),"coupon":@remove_coupon(uid),_:@clear(uid)},_:D($0)}}
+
+@r_checkout
+F(s,s,J)->J{uid=E(a2[$7],"");parts=G(a1,"/");action=C(H(parts)>2){P(parts,2)}:{""};M(a0){$1:M(action){"start":@start(uid),"confirm":@confirm(a2[$6]),"cancel":@cancel(a2["session_id"]),_:D($8)},"PUT":M(action){"address":@set_address(a2["session_id"],a2["address_id"]),"payment":@set_payment(a2["session_id"],a2["payment"]),"discounts":@apply_disc(a2[$6],E(a2["codes"],[])),"tax":s=a2[$6];T(s,"tax",@calc_tax(s["subtotal"],E(a2["state"],"default"))),"shipping":s=a2[$6];T(s,"shipping",@calc_ship(s,E(a2["method"],"standard"))),_:D($8)},"GET":M(action){"estimate":@estimate(uid),"summary":@summary(a2[$6]),_:D($8)},_:D($0)}}
+
+@r_orders
+F(s,s,J)->J{id=@extract_id(a1);parts=G(a1,"/");action=C(H(parts)>3){P(parts,3)}:{""};M(a0){"GET":C(U(id)>0){M(action){"track":@track(id),"timeline":A(@timeline(id)),_:@get(id)}}:{C(K(a2,$7)){A(@history(a2[$7]))}:{C(K(a2,"search")){A(@search(a2))}:{A(@recent(E(a2["limit"],20)))}}},$1:M(action){"note":@add_note(id,a2["note"]),_:D("Use checkout to create orders")},"PUT":@status(id,a2["status"]),$4:M(action){"refund":@refund(id),_:@cancel(id)},_:D($0)}}
+
+@r_users
+F(s,s,J)->J{id=@extract_id(a1);parts=G(a1,"/");action=C(H(parts)>3){P(parts,3)}:{""};M(a0){"GET":M(action){"wishlist":A(@wish_get(id)),"stats":@stats(id),_:@profile(id)},$1:M(action){"register":@register(a2),"login":A(@login(a2["email"],a2["password"])),"address":@add_addr(id,a2),"wishlist":@wish_add(id,a2[$3]),"wish-to-cart":@wish_to_cart(id,a2[$3]),_:D("Unknown user action")},"PUT":M(action){"password":A({"changed":@passwd(id,a2["old_password"],a2["new_password"])}),"default-address":@set_default(id,a2["address_id"]),_:@update(id,a2)},$4:M(action){"address":@rm_addr(id,a2["address_id"]),"wishlist":@wish_rm(id,a2[$3]),_:@deactivate(id);A({"deactivated":true})},_:D($0)}}
+
+@r_reviews
+F(s,s,J)->J{id=@extract_id(a1);parts=G(a1,"/");action=C(H(parts)>3){P(parts,3)}:{""};M(a0){"GET":C(U(id)>0){M(action){"summary":A(@summary(id)),"top":A(@top(id,E(a2["limit"],5))),_:rs=@get(id);C(K(a2,"sort")){M(a2["sort"]){"date":@sort_date(rs),"rating":@sort_rating(rs),_:rs}}:{rs}}}:{A(@recent(E(a2["limit"],20)))},$1:M(action){"helpful":@helpful(a2["review_id"]),_:@create(a2)},$4:@delete(id);A({"deleted":true}),_:D($0)}}
+
+@r_inventory
+F(s,s,J)->J{id=@extract_id(a1);parts=G(a1,"/");action=C(H(parts)>2){P(parts,2)}:{""};M(a0){"GET":M(action){"check":A({"stock":@check(id)}),"bulk":A(@bulk_check(a2["product_ids"])),"alerts":A(@low_alerts(E(a2["threshold"],5))),"history":A(@history(id)),"summary":A(@summary()),"available":A({"available":@available(id,E(a2[$2],1))}),_:A({"stock":@check(id)})},$1:M(action){"restock":A({"new_total":@restock(id,a2[$2])}),"reserve":A({"reserved":@reserve(id,a2[$2])}),"release":@release(id,a2[$2]);A({"released":true}),"adjust":A(@adjust(id,a2[$2],E(a2["reason"],"manual"))),_:D("Unknown inventory action")},"PUT":@set_threshold(id,a2["threshold"]);A({"threshold_set":true}),_:D($0)}}
+
+@r_discounts
+F(s,s,J)->J{parts=G(a1,"/");action=C(H(parts)>2){P(parts,2)}:{""};M(a0){"GET":M(action){"active":A(@list_active()),"usage":A({"count":@usage_count(E(a2[$5],""))}),"best":A(@best(a2["codes"],a2["cart"])),_:d=@get(a2[$5]);C(d){A(d)}:{X("Discount not found")}},$1:M(action){"validate":A(@validate(a2[$5],a2["cart"])),"apply":A(@apply(a2[$5],a2["cart"])),"stack":A(@stack(a2["codes"],a2["cart"])),_:O.http.created(@create(a2))},$4:@deactivate(a2[$5]);A({"deactivated":true}),_:D($0)}}
+
+@extract_id
+F(s)->s{parts=G(a0,"/");C(H(parts)>2){P(parts,2)}:{""}}
+
+@parse_qs
+F(s)->J{C(!O.str.contains(a0,"?")){R {}};qs=Z(G(a0,"?"));pairs=G(qs,"&");O.list.reduce(pairs,\2{kv=G(a1,"=");C(H(kv)==2){T(a0,Y(kv),Z(kv))}:{a0}},{})}

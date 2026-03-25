@@ -1,0 +1,30 @@
+[project]
+name = chat-system
+version = 1.0.0
+entry = main
+
+[ontology]
+std = true
+custom = ["chat.ont"]
+
+[modules]
+main = src/main.ax
+rooms = src/rooms.ax
+users = src/users.ax
+messages = src/messages.ax
+commands = src/commands.ax
+moderation = src/moderation.ax
+notifications = src/notifications.ax
+presence = src/presence.ax
+store = src/store.ax
+
+[specs]
+main = specs/main.spec
+rooms = specs/rooms.spec
+users = specs/users.spec
+messages = specs/messages.spec
+commands = specs/commands.spec
+moderation = specs/moderation.spec
+notifications = specs/notifications.spec
+presence = specs/presence.spec
+store = specs/store.spec

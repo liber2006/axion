@@ -1,0 +1,54 @@
+#S 0="store" 1="created" 2="expires" 3="allowed" 4="offset" 5="limit" 6="error"
+#S 7="custom_code" 8="headers" 9="URL not found"
+#D A=O.dict.get Aa=O.list.len Ab=O.str.fmt D=O.http.ok G=O.http.notfound H=O.dict.set
+#D K=O.http.err P=O.time.now Q=O.conv.itoa T=O.http.created U=O.str.split V=O.conv.atoi
+#D X=O.conv.atof Y=O.list.push Z=O.dict.has
+I store
+I shortener
+I analytics
+I ratelimit
+
+@extract_ip
+F(J)->s{hdrs=E(A(a0,$8),{});fwd=E(A(hdrs,"x-forwarded-for"),null);C(fwd!=null){O.list.head(U(fwd,","))|>O.str.trim}:{E(A(a0,"remote_addr"),"0.0.0.0")}}
+
+@extract_code
+F(s)->s{parts=U(a0,"/");O.list.last(parts)}
+
+@parse_pagination
+F(J)->J{q=E(A(a0,"query"),{});off=E(V(A(q,$4)),0);lim=E(V(A(q,$5)),20);{$4:off,$5:O.math.clamp(lim,1,100)}}
+
+@build_short_url
+F(s,s)->s{Ab("{}/{}",a1,a0)}
+
+@apply_rate_limit
+F(J,J)->J{ip=@extract_ip(a0);st=A(a1,$0);cfg=A(a1,"rate_config");result=@check(st,ip,cfg);C(A(result,$3)){st=@record(st,ip);new_state=H(a1,$0,st);{$3:true,"state":new_state}}:{{$3:false,"state":a1,"response":K(Ab("Rate limited. Retry after {} seconds",Q(O.math.ceil(A(result,"reset_at")-P()))))}}}
+
+@create_short
+F(J,J)->J{rl=@apply_rate_limit(a0,a1);C(A(rl,$3)==false){R A(rl,"response")};state=A(rl,"state");body=A(a0,"body");url=A(body,"url");vr=@validate_url(url);C(A(vr,"valid")==false){R K(A(vr,$6))};nurl=A(vr,"normalized");st=A(state,$0);code=C(Z(body,$7)){cc=A(body,$7);cv=@validate_custom_code(cc);C(A(cv,"valid")==false){R K(A(cv,$6))};C(@has_code(st,cc)){R K("Custom code already taken")};cc}:{v=@gen_code_default();W(@has_code(st,v)){v=@gen_code_default()};v};ttl=E(A(body,"ttl"),null);exp=C(ttl!=null){P()+X(Q(ttl))}:{null};ip=@extract_ip(a0);entry={"url":nurl,$1:P(),$2:exp,"owner_ip":ip};st=@put_url(st,code,entry);state=H(state,$0,st);base=A(state,"base_url");T({"code":code,"short_url":@build_short_url(code,base),"original_url":nurl,$2:exp})}
+
+@create_bulk
+F(J,J)->J{rl=@apply_rate_limit(a0,a1);C(A(rl,$3)==false){R A(rl,"response")};state=A(rl,"state");body=A(a0,"body");urls=A(body,"urls");results=[];st=A(state,$0);L(item,urls){url=A(item,"url");vr=@validate_url(url);C(A(vr,"valid")){nurl=A(vr,"normalized");code=C(Z(item,$7)){A(item,$7)}:{v=@gen_code_default();W(@has_code(st,v)){v=@gen_code_default()};v};ttl=E(A(item,"ttl"),null);exp=C(ttl!=null){P()+X(Q(ttl))}:{null};ip=@extract_ip(a0);entry={"url":nurl,$1:P(),$2:exp,"owner_ip":ip};st=@put_url(st,code,entry);base=A(state,"base_url");results=Y(results,{"code":code,"short_url":@build_short_url(code,base),"original_url":nurl,"status":$1})}:{results=Y(results,{"url":url,"status":$6,$6:A(vr,$6)})}};state=H(state,$0,st);T({"results":results,"total":Aa(results)})}
+
+@redirect
+F(J,J)->J{path=A(a0,"path");code=@extract_code(path);st=A(a1,$0);entry=@get_url(st,code);C(entry==null){R G("Short URL not found or expired")};click_info={"ip":@extract_ip(a0),"referrer":E(A(A(a0,$8),"referer"),"direct"),"user_agent":E(A(A(a0,$8),"user-agent"),"unknown"),"country":E(A(a0,"country"),"unknown")};st=@track_click(st,code,click_info);state=H(a1,$0,st);url=A(entry,"url");{"status":302,$8:{"Location":url},"body":""}}
+
+@get_stats
+F(J,J)->J{path=A(a0,"path");code=@extract_code(path);st=A(a1,$0);entry=@get_url(st,code);C(entry==null){R G($9)};stats=@summary(st,code);D(O.dict.merge(stats,{"url":A(entry,"url"),$1:A(entry,$1),$2:E(A(entry,$2),null)}))}
+
+@get_info
+F(J,J)->J{path=A(a0,"path");code=@extract_code(path);st=A(a1,$0);entry=@get_url(st,code);C(entry==null){R G($9)};clicks=@click_count(st,code);D({"code":code,"url":A(entry,"url"),$1:A(entry,$1),$2:E(A(entry,$2),null),"click_count":clicks})}
+
+@delete_url
+F(J,J)->J{path=A(a0,"path");code=@extract_code(path);st=A(a1,$0);C(@has_code(st,code)==false){R G($9)};st=@del_url(st,code);state=H(a1,$0,st);D({"deleted":code})}
+
+@list_urls
+F(J,J)->J{pg=@parse_pagination(a0);st=A(a1,$0);items=@list_urls(st,A(pg,$4),A(pg,$5));total=@count_urls(st);D({"urls":items,"total":total,$4:A(pg,$4),$5:A(pg,$5)})}
+
+@handle_global_stats
+F(J,J)->J{st=A(a1,$0);stats=@global_stats(st);D(stats)}
+
+@handle_search
+F(J,J)->J{q=E(A(A(a0,"query"),"q"),"");C(O.str.len(q)==0){R K("Query parameter 'q' is required")};st=A(a1,$0);results=@search(st,q);D({"results":results,"count":Aa(results)})}
+
+@health
+F(J,J)->J{st=A(a1,$0);D({"status":"ok","uptime":O.time.elapsed(A(a1,"start_time")),"urls":@count_urls(st)})}

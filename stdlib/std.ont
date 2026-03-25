@@ -1,0 +1,175 @@
+@io
+  print: stdout(str) -> void
+  println: stdout_line(str) -> void
+  read: stdin() -> str
+  readln: stdin_line() -> str
+  fprint: format_print(str, ..args) -> void
+  eprint: stderr(str) -> void
+
+@str
+  fmt: format(str, ..args) -> str
+  cat: concat(str, str) -> str
+  upper: uppercase(str) -> str
+  lower: lowercase(str) -> str
+  trim: strip(str) -> str
+  split: split(str, str) -> list
+  join: join(str, list) -> str
+  replace: replace(str, str, str) -> str
+  starts: starts_with(str, str) -> bool
+  ends: ends_with(str, str) -> bool
+  contains: contains(str, str) -> bool
+  len: length(str) -> int
+  slice: slice(str, int, int) -> str
+  repeat: repeat(str, int) -> str
+  pad_l: pad_left(str, int, str) -> str
+  pad_r: pad_right(str, int, str) -> str
+
+@math
+  add: (num, num) -> num
+  sub: (num, num) -> num
+  mul: (num, num) -> num
+  div: (num, num) -> num
+  mod: (num, num) -> num
+  pow: power(num, num) -> num
+  abs: absolute(num) -> num
+  min: minimum(num, num) -> num
+  max: maximum(num, num) -> num
+  floor: floor(float) -> int
+  ceil: ceiling(float) -> int
+  round: round(float, int) -> float
+  sqrt: square_root(float) -> float
+  rand: random() -> float
+  rand_int: random_int(int, int) -> int
+  clamp: clamp(num, num, num) -> num
+  sum: sum(list) -> num
+
+@list
+  len: length(list) -> int
+  push: append(list, any) -> list
+  pop: remove_last(list) -> any
+  head: first(list) -> any
+  tail: rest(list) -> list
+  last: last(list) -> any
+  get: get_at(list, int) -> any
+  set: set_at(list, int, any) -> list
+  slice: slice(list, int, int) -> list
+  map: map(list, fn) -> list
+  filter: filter(list, fn) -> list
+  reduce: reduce(list, fn, any) -> any
+  find: find(list, fn) -> any
+  findx: find_index(list, fn) -> int
+  every: all(list, fn) -> bool
+  some: any(list, fn) -> bool
+  flat: flatten(list) -> list
+  sort: sort(list) -> list
+  sortby: sort_by(list, fn) -> list
+  rev: reverse(list) -> list
+  uniq: unique(list) -> list
+  zip: zip(list, list) -> list
+  enum: enumerate(list) -> list
+  chunk: chunk(list, int) -> list
+  range: range(int, int) -> list
+  contains: contains(list, any) -> bool
+  count: count(list, fn) -> int
+  join: join(list, str) -> str
+
+@dict
+  get: get(dict, str) -> any
+  set: set(dict, str, any) -> dict
+  del: delete(dict, str) -> dict
+  keys: keys(dict) -> list
+  vals: values(dict) -> list
+  items: items(dict) -> list
+  has: has_key(dict, str) -> bool
+  merge: merge(dict, dict) -> dict
+  len: length(dict) -> int
+  pick: pick(dict, list) -> dict
+  omit: omit(dict, list) -> dict
+
+@conv
+  itoa: int_to_str(int) -> str
+  atoi: str_to_int(str) -> int
+  ftoa: float_to_str(float) -> str
+  atof: str_to_float(str) -> float
+  json_enc: json_encode(any) -> str
+  json_dec: json_decode(str) -> any
+  bool: to_bool(any) -> bool
+
+@fs
+  read: read_file(str) -> str
+  write: write_file(str, str) -> void
+  append: append_file(str, str) -> void
+  exists: file_exists(str) -> bool
+  rm: delete_file(str) -> void
+  ls: list_dir(str) -> list
+  mkdir: make_dir(str) -> void
+  stat: file_info(str) -> dict
+  cwd: current_dir() -> str
+  join: join_path(str, str) -> str
+
+@http
+  get: http_get(str) -> J
+  post: http_post(str, J) -> J
+  put: http_put(str, J) -> J
+  delete: http_delete(str) -> J
+  ok: response_200(any) -> J
+  created: response_201(any) -> J
+  err: response_400(str) -> J
+  unauth: response_401(str) -> J
+  forbid: response_403(str) -> J
+  notfound: response_404(str) -> J
+  fail: response_500(str) -> J
+
+@time
+  now: now() -> float
+  fmt: format_time(float, str) -> str
+  parse: parse_time(str, str) -> float
+  sleep: sleep(float) -> void
+  elapsed: elapsed(float) -> float
+
+@err
+  new: create_error(str) -> error
+  wrap: wrap_error(error, str) -> error
+  msg: error_message(error) -> str
+  try: try_catch(fn, fn) -> any
+  assert: assert(bool, str) -> void
+  panic: panic(str) -> void
+
+@re
+  match: regex_match(str, str) -> bool
+  find: regex_find(str, str) -> list
+  replace: regex_replace(str, str, str) -> str
+  split: regex_split(str, str) -> list
+
+@hash
+  md5: md5(str) -> str
+  sha256: sha256(str) -> str
+  uuid: uuid4() -> str
+
+@env
+  get: get_env(str) -> str
+  set: set_env(str, str) -> void
+  args: cli_args() -> list
+
+@validate
+  email: check_email(str) -> bool
+  url: check_url(str) -> bool
+  nonempty: check_not_empty(str) -> bool
+  numeric: check_numeric(str) -> bool
+  range: check_range(num, num, num) -> bool
+  len: check_length(str, int, int) -> bool
+  regex: check_regex(str, str) -> bool
+
+@log
+  info: log_info(str) -> void
+  warn: log_warn(str) -> void
+  error: log_error(str) -> void
+  debug: log_debug(str) -> void
+
+@db
+  find: query_one(str, ..args) -> J
+  findall: query_many(str, ..args) -> L
+  insert: insert_one(str, J) -> J
+  update: update_one(str, J, J) -> J
+  delete: delete_one(str, J) -> void
+  count: count(str, J) -> int

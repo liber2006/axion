@@ -1,0 +1,32 @@
+#S 0="data/{}.json"
+#D A=O.dict.set D=O.time.now G=O.str.fmt H=O.list.filter K=O.fs.exists P=O.fs.write
+#D Q=O.dict.get T=O.fs.read
+@load
+F(s)->L{p=G($0,a0);C(K(p)){O.conv.json_dec(T(p))}:{[]}}
+
+@save
+F(s,L)->v{p=G($0,a0);C(!K("data")){O.fs.mkdir("data")};P(p,O.conv.json_enc(a1));0}
+
+@find_one
+F(s,s)->J{d=@load(a0);O.list.find(d,\1{a0["id"]==a1})}
+
+@find_many
+F(s,J)->L{d=@load(a0);ks=O.dict.keys(a1);H(d,\1{v=a0;O.list.every(ks,\1{Q(v,a0)==Q(a1,a0)})})}
+
+@insert
+F(s,J)->J{d=@load(a0);r=A(a1,"id",O.hash.uuid());r=A(r,"created_at",D());r=A(r,"updated_at",D());d=O.list.push(d,r);@save(a0,d);r}
+
+@update
+F(s,s,J)->J{d=@load(a0);idx=O.list.findx(d,\1{a0["id"]==a1});C(idx<0){R {}}:{old=O.list.get(d,idx);nw=O.dict.merge(old,a2);nw=A(nw,"updated_at",D());d=O.list.set(d,idx,nw);@save(a0,d);nw}}
+
+@delete
+F(s,s)->v{d=@load(a0);d=H(d,\1{a0["id"]!=a1});@save(a0,d);0}
+
+@count
+F(s,J)->i{r=@find_many(a0,a1);O.list.len(r)}
+
+@exists
+F(s,s)->b{r=@find_one(a0,a1);r!=null}
+
+@backup
+F(s)->v{d=T(G($0,a0));ts=O.conv.ftoa(D());P(G("data/backup/{}_{}.json",a0,ts),d);0}

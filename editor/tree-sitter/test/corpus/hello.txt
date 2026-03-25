@@ -1,0 +1,413 @@
+================
+Simple function
+================
+@greet
+F(s)->s{O.str.fmt("Hello",a0)}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (implicit_return
+      (primary_expression
+        (ontology_call
+          (identifier)
+          (identifier)
+          (primary_expression
+            (string))
+          (primary_expression
+            (param_ref)))))))
+
+================
+Binary add function
+================
+@add
+F(i,i)->i{a0+a1}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (type)
+    (implicit_return
+      (additive_expression
+        (primary_expression
+          (param_ref))
+        (primary_expression
+          (param_ref))))))
+
+================
+Ternary in function
+================
+@f
+F(i)->i{a0<=1?1:a0*@f(a0-1)}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (implicit_return
+      (ternary_expression
+        (binary_expression
+          (primary_expression
+            (param_ref))
+          (primary_expression
+            (number)))
+        (primary_expression
+          (number))
+        (multiplicative_expression
+          (primary_expression
+            (param_ref))
+          (call_expression
+            (primary_expression
+              (ref))
+            (additive_expression
+              (primary_expression
+                (param_ref))
+              (primary_expression
+                (number)))))))))
+
+================
+Import all
+================
+I http
+---
+(source_file
+  (import_statement
+    (import_path
+      (identifier))))
+
+================
+Import specific
+================
+I db.find.users
+---
+(source_file
+  (import_statement
+    (import_path
+      (identifier)
+      (identifier)
+      (identifier))))
+
+================
+Struct definition
+================
+@user
+S{s,s,i}
+---
+(source_file
+  (struct_definition
+    (ref)
+    (type)
+    (type)
+    (type)))
+
+================
+For loop
+================
+@each
+F(L)->v{L(x,a0){O.io.print(x);}}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (for_loop
+      (identifier)
+      (primary_expression
+        (param_ref))
+      (expression_statement
+        (primary_expression
+          (ontology_call
+            (identifier)
+            (identifier)
+            (primary_expression
+              (identifier))))))))
+
+================
+While loop
+================
+@cd
+F(i)->v{W(a0>0){O.io.print(a0);a0=a0-1;}}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (while_loop
+      (binary_expression
+        (primary_expression
+          (param_ref))
+        (primary_expression
+          (number)))
+      (expression_statement
+        (primary_expression
+          (ontology_call
+            (identifier)
+            (identifier)
+            (primary_expression
+              (param_ref)))))
+      (assignment
+        (param_ref)
+        (additive_expression
+          (primary_expression
+            (param_ref))
+          (primary_expression
+            (number)))))))
+
+================
+Conditional
+================
+@check
+F(b)->s{C(a0){"yes";}:{"no";}}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (conditional
+      (primary_expression
+        (param_ref))
+      (expression_statement
+        (primary_expression
+          (string)))
+      (expression_statement
+        (primary_expression
+          (string))))))
+
+================
+Match statement
+================
+@describe
+F(i)->s{M(a0){1:"one",2:"two",_:"other"}}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (match_statement
+      (primary_expression
+        (param_ref))
+      (match_arm
+        (match_pattern
+          (primary_expression
+            (number)))
+        (primary_expression
+          (string)))
+      (match_arm
+        (match_pattern
+          (primary_expression
+            (number)))
+        (primary_expression
+          (string)))
+      (match_arm
+        (match_pattern)
+        (primary_expression
+          (string))))))
+
+================
+Pipe expression
+================
+@process
+F(s)->s{a0|>@trim|>@upper}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (implicit_return
+      (pipe_expression
+        (pipe_expression
+          (primary_expression
+            (param_ref))
+          (primary_expression
+            (ref)))
+        (primary_expression
+          (ref))))))
+
+================
+Lambda
+================
+@apply
+F(L)->L{a0|>\1{a0+1}}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (implicit_return
+      (pipe_expression
+        (primary_expression
+          (param_ref))
+        (primary_expression
+          (lambda
+            (additive_expression
+              (primary_expression
+                (param_ref))
+              (primary_expression
+                (number)))))))))
+
+================
+List literal
+================
+@nums
+F()->L{[1,2,3]}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (implicit_return
+      (primary_expression
+        (list_literal
+          (primary_expression
+            (number))
+          (primary_expression
+            (number))
+          (primary_expression
+            (number)))))))
+
+================
+Dict literal
+================
+@data
+F()->J{{"name":"ax","ver":1}}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (implicit_return
+      (primary_expression
+        (dict_literal
+          (dict_entry
+            (primary_expression
+              (string))
+            (primary_expression
+              (string)))
+          (dict_entry
+            (primary_expression
+              (string))
+            (primary_expression
+              (number))))))))
+
+================
+Struct new
+================
+@mk
+F(s,i)->J{N.user("gal",30)}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (type)
+    (implicit_return
+      (primary_expression
+        (struct_new
+          (identifier)
+          (primary_expression
+            (string))
+          (primary_expression
+            (number)))))))
+
+================
+Error handling
+================
+@safe
+F(i)->J{E(O.db.find("x",a0),"err")}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (implicit_return
+      (primary_expression
+        (error_expression
+          (primary_expression
+            (ontology_call
+              (identifier)
+              (identifier)
+              (primary_expression
+                (string))
+              (primary_expression
+                (param_ref))))
+          (primary_expression
+            (string)))))))
+
+================
+Return statement
+================
+@ret
+F(i)->i{R a0+1;}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (return_statement
+      (additive_expression
+        (primary_expression
+          (param_ref))
+        (primary_expression
+          (number))))))
+
+================
+Index expression
+================
+@first
+F(L)->s{a0[0]}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (implicit_return
+      (index_expression
+        (primary_expression
+          (param_ref))
+        (primary_expression
+          (number))))))
+
+================
+Field access
+================
+@name
+F(J)->s{a0.name}
+---
+(source_file
+  (function_definition
+    (ref)
+    (type)
+    (type)
+    (implicit_return
+      (field_access
+        (primary_expression
+          (param_ref))
+        (identifier)))))
+
+================
+Comment
+================
+# this is a comment
+@noop
+F()->v{}
+---
+(source_file
+  (comment)
+  (function_definition
+    (ref)
+    (type)))

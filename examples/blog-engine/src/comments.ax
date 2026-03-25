@@ -1,0 +1,55 @@
+#S 0="comments" 1="post_id" 2="parent_id" 3="created" 4="status"
+#D A=O.dict.get D=O.list.filter G=O.http.notfound H=O.list.len K=O.list.sortby
+#D P=O.time.now Q=O.hash.uuid T=O.list.map U=O.dict.set
+I store
+
+@create_comment
+F(s,s,s,s)->J{v={"id":Q(),$1:a0,"author":a1,"email":a2,"body":a3,$2:"",$3:P(),$4:"approved"};store.insert_rec($0,v)}
+
+@create_reply
+F(s,s,s,s)->J{v=store.find_one($0,"id",a0);C(!v){R G("parent comment not found")};w={"id":Q(),$1:A(v,$1),"author":a1,"email":a2,"body":a3,$2:a0,$3:P(),$4:"approved"};store.insert_rec($0,w)}
+
+@get_comment
+F(s)->J{store.find_one($0,"id",a0)}
+
+@delete_comment
+F(s)->v{v=@get_replies(a0);L(r,v){@delete_comment(A(r,"id"))};store.delete_rec($0,a0)}
+
+@list_comments
+F(s)->L{v=store.find_all($0,$1,a0);D(v,\1{A(a0,$2)==""}) |> K(\1{A(a0,$3)})}
+
+@get_replies
+F(s)->L{v=store.load_col($0);D(v,\1{A(a0,$2)==a0})|>K(\1{A(a0,$3)})}
+
+@comment_tree
+F(s)->L{v=@list_comments(a0);T(v,\1{w=@get_replies(A(a0,"id"));x=T(w,\1{y=@get_replies(A(a0,"id"));U(a0,"replies",y)});U(a0,"replies",x)})}
+
+@comment_count
+F(s)->i{v=store.find_all($0,$1,a0);H(v)}
+
+@recent_comments
+F(i)->L{v=store.load_col($0);w=K(v,\1{0.0-A(a0,$3)});O.list.slice(w,0,a0)}
+
+@comments_by_author
+F(s)->L{store.find_all($0,"author",a0)}
+
+@approve_comment
+F(s)->J{store.update_rec($0,"id",{$4:"approved"})}
+
+@spam_comment
+F(s)->J{store.update_rec($0,a0,{$4:"spam"})}
+
+@delete_by_post
+F(s)->v{v=store.find_all($0,$1,a0);L(c,v){store.delete_rec($0,A(c,"id"))}}
+
+@update_comment
+F(s,s)->J{v=@get_comment(a0);C(!v){R G("comment not found")};store.update_rec($0,a0,{"body":a1,"updated":P()})}
+
+@comment_stats
+F(s)->J{v=store.find_all($0,$1,a0);w=D(v,\1{A(a0,$2)==""});x=D(v,\1{A(a0,$2)!=""});{"total":H(v),"top_level":H(w),"replies":H(x)}}
+
+@paginated_comments
+F(s,i,i)->J{v=@list_comments(a0);store.paginate(v,a1,a2)}
+
+@flag_comment
+F(s)->J{v=@get_comment(a0);C(!v){R G("comment not found")};store.update_rec($0,a0,{$4:"flagged"})}

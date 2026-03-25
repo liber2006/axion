@@ -1,0 +1,68 @@
+#S 0="rooms.json" 1="members.json" 2="admin" 3="Room not found" 4="pins" 5="user_id"
+#S 6="rooms_by_name.json" 7="private" 8="invites.json" 9="Not a member"
+#D A=O.dict.set D=O.list.contains G=O.list.filter H=O.time.now K=O.list.map
+I store
+I users
+
+@create
+F(s,s,b)->J{C(@has($6,a0)){R {"ok":false,"err":"Room name taken"}};id=O.hash.uuid();r={"id":id,"name":a0,"owner":a1,$7:a2,"topic":"","created":H(),$4:[]};@set($0,id,r);@set($6,a0,id);m={$5:a1,"role":$2,"joined":H()};@push_list($1,id,m);@add_user_room(a1,id);{"ok":true,"room":r}}
+
+@delete
+F(s,s)->J{r=@get($0,a0);C(r=={}){R {"ok":false,"err":$3}};C(r["owner"]!=a1){R {"ok":false,"err":"Only owner can delete"}};@del($0,a0);@del($6,r["name"]);@del($1,a0);{"ok":true}}
+
+@get
+F(s)->J{@get($0,a0)}
+
+@get_by_name
+F(s)->J{C(@has($6,a0)){id=@get($6,a0);@get($0,id)}:{{}}}
+
+@list_all
+F()->L{ks=@keys($0);rs=K(ks,\1{@get($0,a0)});G(rs,\1{!a0[$7]})}
+
+@list_user_rooms
+F(s)->L{rids=@user_rooms(a0);K(rids,\1{@get($0,a0)})}
+
+@join
+F(s,s)->J{r=@get($0,a0);C(r=={}){R {"ok":false,"err":$3}};C(r[$7]){inv=@get_list($8,a0);C(!D(inv,a1)){R {"ok":false,"err":"Private room, invite required"}}};C(@is_member(a0,a1)){R {"ok":false,"err":"Already a member"}};m={$5:a1,"role":"member","joined":H()};@push_list($1,a0,m);@add_user_room(a1,a0);{"ok":true,"room":r}}
+
+@leave
+F(s,s)->J{C(!@is_member(a0,a1)){R {"ok":false,"err":$9}};ms=@get_list($1,a0);ms=G(ms,\1{a0[$5]!=a1});@set($1,a0,ms);@rm_user_room(a1,a0);{"ok":true}}
+
+@members
+F(s)->L{@get_list($1,a0)}
+
+@is_member
+F(s,s)->b{ms=@get_list($1,a0);O.list.some(ms,\1{a0[$5]==a1})}
+
+@set_topic
+F(s,s)->J{r=@get($0,a0);C(r=={}){R {"ok":false,"err":$3}};r=A(r,"topic",a1);@set($0,a0,r);{"ok":true,"room":r}}
+
+@set_private
+F(s,b)->J{r=@get($0,a0);C(r=={}){R {"ok":false,"err":$3}};r=A(r,$7,a1);@set($0,a0,r);{"ok":true,"room":r}}
+
+@set_role
+F(s,s,s)->J{ms=@get_list($1,a0);idx=O.list.findx(ms,\1{a0[$5]==a1});C(idx<0){R {"ok":false,"err":$9}};m=O.list.get(ms,idx);m=A(m,"role",a2);ms=O.list.set(ms,idx,m);@set($1,a0,ms);{"ok":true}}
+
+@get_role
+F(s,s)->s{ms=@get_list($1,a0);m=O.list.find(ms,\1{a0[$5]==a1});C(m){m["role"]}:{"none"}}
+
+@has_perm
+F(s,s,s)->b{rl=@get_role(a0,a1);M(a2){"delete":rl==$2,"kick":rl==$2||rl=="mod","mute":rl==$2||rl=="mod","ban":rl==$2,"topic":rl==$2||rl=="mod","pin":rl==$2||rl=="mod","invite":rl!="none","send":rl!="none",_:false}}
+
+@invite
+F(s,s,s)->J{C(!@is_member(a0,a1)){R {"ok":false,"err":$9}};invs=@get_list($8,a0);C(!D(invs,a2)){@push_list($8,a0,a2)};{"ok":true}}
+
+@pin_msg
+F(s,s)->J{r=@get($0,a0);C(r=={}){R {"ok":false,"err":$3}};pins=r[$4];C(!pins){pins=[]};C(!D(pins,a1)){pins=O.list.push(pins,a1)};r=A(r,$4,pins);@set($0,a0,r);{"ok":true}}
+
+@unpin_msg
+F(s,s)->J{r=@get($0,a0);C(r=={}){R {"ok":false,"err":$3}};pins=r[$4];C(!pins){pins=[]};pins=G(pins,\1{a0!=a1});r=A(r,$4,pins);@set($0,a0,r);{"ok":true}}
+
+@get_pins
+F(s)->L{r=@get($0,a0);C(r!={}&&r[$4]){r[$4]}:{[]}}
+
+@transfer
+F(s,s)->J{r=@get($0,a0);C(r=={}){R {"ok":false,"err":$3}};C(!@is_member(a0,a1)){R {"ok":false,"err":"Target not a member"}};r=A(r,"owner",a1);@set($0,a0,r);@set_role(a0,a1,$2);{"ok":true}}
+
+@member_count
+F(s)->i{ms=@get_list($1,a0);O.list.len(ms)}

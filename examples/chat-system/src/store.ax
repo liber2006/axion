@@ -1,0 +1,47 @@
+#D A=O.fs.exists D=O.dict.has G=O.fs.join H=O.dict.get K=O.str.fmt
+I std
+
+@data_dir
+F()->s{"./chat_data"}
+
+@init_store
+F()->v{d=@data_dir();C(!A(d)){O.fs.mkdir(d)};0}
+
+@load
+F(s)->J{p=G(@data_dir(),a0);C(A(p)){E(O.conv.json_dec(O.fs.read(p)),{})}:{{}}}
+
+@save
+F(s,J)->v{p=G(@data_dir(),a0);O.fs.write(p,O.conv.json_enc(a1));0}
+
+@get
+F(s,s)->J{d=@load(a0);C(D(d,a1)){H(d,a1)}:{{}}}
+
+@set
+F(s,s,J)->v{d=@load(a0);d=O.dict.set(d,a1,a2);@save(a0,d);0}
+
+@del
+F(s,s)->v{d=@load(a0);d=O.dict.del(d,a1);@save(a0,d);0}
+
+@keys
+F(s)->L{d=@load(a0);O.dict.keys(d)}
+
+@has
+F(s,s)->b{d=@load(a0);D(d,a1)}
+
+@get_list
+F(s,s)->L{d=@load(a0);C(D(d,a1)){v=H(d,a1);v?v:[]}:{[]}}
+
+@push_list
+F(s,s,J)->v{v=@get_list(a0,a1);v=O.list.push(v,a2);@set(a0,a1,v);0}
+
+@rm_list
+F(s,s,J)->v{v=@get_list(a0,a1);v=O.list.filter(v,\1{a0!=a2});@set(a0,a1,v);0}
+
+@backup
+F(s)->v{d=@load(a0);t=O.conv.ftoa(O.time.now());n=K("{}.bak.{}",a0,t);@save(n,d);0}
+
+@restore
+F(s)->v{n=K("{}.bak",a0);C(A(G(@data_dir(),n))){d=@load(n);@save(a0,d)};0}
+
+@flush
+F()->v{O.log.info("Store flushed");0}

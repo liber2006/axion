@@ -1,0 +1,41 @@
+#S 0="orders" 1="status" 2="Order not found" 3="created_at" 4="timeline" 5="user_id"
+#S 6="pending"
+#D A=O.http.notfound D=O.list.filter G=O.time.now H=O.dict.has K=O.list.sortby
+#D P=O.http.err Q=O.list.push T=O.list.len
+I store
+
+@create_order
+F(J)->J{o=O.dict.merge(a0,{$1:$6,"notes":[],$4:[{$1:$6,"timestamp":G()}]});@insert($0,o)}
+
+@get
+F(s)->J{o=@find_one($0,a0);C(o){O.http.ok(o)}:{A($2)}}
+
+@status
+F(s,s)->J{o=@find_one($0,a0);C(!o){R A($2)};valid=O.list.contains([$6,"confirmed","shipped","delivered","cancelled"],a1);C(!valid){R P("Invalid status")};tl=Q(E(o[$4],[]),{$1:a1,"timestamp":G()});@update($0,a0,{$1:a1,$4:tl})}
+
+@history
+F(s)->L{os=@find_many($0,{$5:a0});K(os,\1{0-a0[$3]})}
+
+@cancel
+F(s)->J{o=@find_one($0,a0);C(!o){R A($2)};C(o[$1]=="shipped"||o[$1]=="delivered"){R P("Cannot cancel shipped/delivered order")};@status(a0,"cancelled");@update($0,a0,{"refund_status":$6})}
+
+@refund
+F(s)->J{o=@find_one($0,a0);C(!o){R A($2)};C(o[$1]!="cancelled"){R P("Order must be cancelled first")};@update($0,a0,{"refund_status":"processed","refund_amount":o["total"],"refunded_at":G()})}
+
+@track
+F(s)->J{o=@find_one($0,a0);C(!o){R A($2)};{"order_id":a0,$1:o[$1],$4:E(o[$4],[]),"estimated_delivery":C(o[$1]=="shipped"){"3-5 business days"}:{C(o[$1]=="delivered"){"Delivered"}:{"Processing"}}}}
+
+@search
+F(J)->L{os=@load($0);C(H(a0,$1)){os=D(os,\1{a0[$1]==a1[$1]})};C(H(a0,$5)){os=D(os,\1{a0[$5]==a1[$5]})};C(H(a0,"from")){os=D(os,\1{a0[$3]>=a1["from"]})};C(H(a0,"to")){os=D(os,\1{a0[$3]<=a1["to"]})};os}
+
+@stats
+F(s)->J{os=@find_many($0,{$5:a0});tc=T(os);ts=O.list.reduce(os,\2{a0+E(a1["total"],0.0)},0.0);avg=C(tc>0){O.math.round(ts/tc,2)}:{0.0};{"total_orders":tc,"total_spent":ts,"average_order":avg,"last_order":C(tc>0){O.list.last(K(os,\1{a0[$3]}))[$3]}:{null}}}
+
+@add_note
+F(s,s)->J{o=@find_one($0,a0);C(!o){R A($2)};ns=Q(E(o["notes"],[]),{"text":a1,"timestamp":G()});@update($0,a0,{"notes":ns})}
+
+@timeline
+F(s)->L{o=@find_one($0,a0);C(o){E(o[$4],[])}:{[]}}
+
+@recent
+F(i)->L{os=@load($0);s=K(os,\1{0-a0[$3]});O.list.slice(s,0,O.math.min(a0,T(s)))}

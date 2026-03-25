@@ -1,0 +1,73 @@
+#S 0="users.json" 1="sessions.json" 2="blocks.json" 3="user_rooms.json"
+#S 4="users_by_id.json" 5="User not found"
+#D A=O.list.contains D=O.list.filter G=O.dict.omit H=O.hash.uuid K=O.time.now
+I store
+
+@hash_pass
+F(s)->s{O.hash.sha256(a0)}
+
+@validate_pass
+F(s)->b{O.str.len(a0)>=6}
+
+@register
+F(s,s)->J{C(!@validate_pass(a1)){R {"ok":false,"err":"Password must be 6+ chars"}};C(@has($0,a0)){R {"ok":false,"err":"Username taken"}};id=H();h=@hash_pass(a1);u={"id":id,"name":a0,"pass":h,"nick":a0,"avatar":"","bio":"","status_text":"","joined":K(),"blocked":[]};@set($0,a0,u);@set($4,id,a0);{"ok":true,"user":u}}
+
+@login
+F(s,s)->J{C(!@has($0,a0)){R {"ok":false,"err":$5}};u=@get($0,a0);h=@hash_pass(a1);C(u["pass"]!=h){R {"ok":false,"err":"Invalid password"}};tk=H();sess={"token":tk,"user_id":u["id"],"user_name":a0,"created":K()};@set($1,tk,sess);{"ok":true,"token":tk,"user":u}}
+
+@logout
+F(s)->v{ss=@keys($1);L(k,ss){s=@get($1,k);C(s["user_id"]==a0){@del($1,k)}};0}
+
+@verify_session
+F(s)->J{C(@has($1,a0)){@get($1,a0)}:{{}}}
+
+@active_sessions
+F()->L{@keys($1)}
+
+@profile
+F(s)->J{n=@get($4,a0);C(n!=""){u=@get($0,n);G(u,["pass"])}:{{}}}
+
+@update_profile
+F(s,J)->J{n=@get($4,a0);C(n==""){R {"ok":false,"err":$5}};u=@get($0,n);u=O.dict.merge(u,a1);@set($0,n,u);{"ok":true,"user":G(u,["pass"])}}
+
+@set_nick
+F(s,s)->J{@update_profile(a0,{"nick":a1})}
+
+@set_avatar
+F(s,s)->J{@update_profile(a0,{"avatar":a1})}
+
+@set_status_text
+F(s,s)->J{@update_profile(a0,{"status_text":a1})}
+
+@get_by_name
+F(s)->J{C(@has($0,a0)){u=@get($0,a0);G(u,["pass"])}:{{}}}
+
+@get_by_id
+F(s)->J{@profile(a0)}
+
+@list_online
+F()->L{p=@load("presence.json");ks=O.dict.keys(p);D(ks,\1{O.dict.get(p,a0)=="online"})}
+
+@last_seen
+F(s)->f{ls=@get("last_seen.json",a0);C(ls!=""){ls}:{0.0}}
+
+@block_user
+F(s,s)->J{u=@profile(a0);C(u=={}){R {"ok":false,"err":$5}};bl=@get_list($2,a0);C(A(bl,a1)){R {"ok":false,"err":"Already blocked"}};@push_list($2,a0,a1);{"ok":true}}
+
+@unblock_user
+F(s,s)->J{bl=@get_list($2,a0);bl=D(bl,\1{a0!=a1});@set($2,a0,bl);{"ok":true}}
+
+@is_blocked
+F(s,s)->b{bl=@get_list($2,a0);A(bl,a1)}
+
+@get_blocked
+F(s)->L{@get_list($2,a0)}
+
+@user_rooms
+F(s)->L{@get_list($3,a0)}
+
+@add_user_room
+F(s,s)->v{rms=@get_list($3,a0);C(!A(rms,a1)){@push_list($3,a0,a1)};0}
+
+@rm_user_room
+F(s,s)->v{rms=@get_list($3,a0);rms=D(rms,\1{a0!=a1});@set($3,a0,rms);0}

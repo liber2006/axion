@@ -1,0 +1,43 @@
+#S 0="reviews" 1="product_id" 2="rating" 3="user_id" 4="helpful_count"
+#D A=O.list.len D=O.list.sortby G=O.dict.has H=O.http.err K=O.list.slice P=O.list.some
+#D Q=O.math.min
+I store
+
+@create
+F(J)->J{C(!G(a0,$1)||!G(a0,$3)||!G(a0,$2)){R H("product_id, user_id, rating required")};C(a0[$2]<1||a0[$2]>5){R H("Rating must be 1-5")};C(!@can_review(a0[$3],a0[$1])){R H("Already reviewed or not purchased")};r=O.dict.merge(a0,{$4:0,"verified":true});rv=@insert($0,r);@update_product_rating(a0[$1]);O.http.created(rv)}
+
+@get
+F(s)->L{@find_many($0,{$1:a0})}
+
+@avg
+F(s)->f{rs=@get(a0);C(A(rs)==0){R 0.0};tot=O.list.reduce(rs,\2{a0+a1[$2]},0.0);O.math.round(tot/A(rs),1)}
+
+@sort_date
+F(L)->L{D(a0,\1{0-a0["created_at"]})}
+
+@sort_rating
+F(L)->L{D(a0,\1{0-a0[$2]})}
+
+@helpful
+F(s)->J{rv=@find_one($0,a0);C(!rv){R O.http.notfound("Review not found")};@update($0,a0,{$4:E(rv[$4],0)+1})}
+
+@user_reviews
+F(s)->L{@find_many($0,{$3:a0})}
+
+@can_review
+F(s,s)->b{existing=@find_many($0,{$3:a0,$1:a1});C(A(existing)>0){R false};I orders;os=@find_many("orders",{$3:a0});P(os,\1{P(E(a0["items"],[]),\1{a0[$1]==a1})})}
+
+@summary
+F(s)->J{rs=@get(a0);cnt=A(rs);avg=@avg(a0);dist={"1":0,"2":0,"3":0,"4":0,"5":0};L(r,rs){k=O.conv.itoa(r[$2]);dist=O.dict.set(dist,k,E(dist[k],0)+1)};{$1:a0,"average_rating":avg,"review_count":cnt,"distribution":dist}}
+
+@delete
+F(s)->v{rv=@find_one($0,a0);C(rv){@delete($0,a0);@update_product_rating(rv[$1])};0}
+
+@top
+F(s,i)->L{rs=@get(a0);s=D(rs,\1{0-E(a0[$4],0)});K(s,0,Q(a1,A(s)))}
+
+@recent
+F(i)->L{rs=@load($0);s=D(rs,\1{0-a0["created_at"]});K(s,0,Q(a0,A(s)))}
+
+@update_product_rating
+F(s)->v{avg=@avg(a0);cnt=A(@get(a0));I store;@update("products",a0,{$2:avg,"review_count":cnt});0}

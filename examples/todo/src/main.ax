@@ -1,0 +1,9 @@
+# Todo CLI - main entry point
+I store
+I ui
+
+@main
+F()->v{args=O.env.args();C(O.list.len(args)==0){@usage();R 0}:{cmd=O.list.head(args);C(cmd=="add"){C(O.list.len(args)<2){O.io.print("Usage: todo add <task>");R 1}:{text=O.str.join(" ",O.list.tail(args));tasks=@load("todos.json");tasks=@add_task(tasks,text);@save(tasks,"todos.json");O.io.print(O.str.fmt("Added: {}",text));R 0}}:{C(cmd=="list"){tasks=@load("todos.json");@show_tasks(tasks);R 0}:{C(cmd=="done"){C(O.list.len(args)<2){O.io.print("Usage: todo done <n>");R 1}:{idx=O.conv.atoi(O.list.get(args,1));tasks=@load("todos.json");tasks=@mark_done(tasks,idx);@save(tasks,"todos.json");O.io.print(O.str.fmt("Done: task {}",O.conv.itoa(idx)));R 0}}:{C(cmd=="rm"){C(O.list.len(args)<2){O.io.print("Usage: todo rm <n>");R 1}:{idx=O.conv.atoi(O.list.get(args,1));tasks=@load("todos.json");tasks=@remove(tasks,idx);@save(tasks,"todos.json");O.io.print(O.str.fmt("Removed: task {}",O.conv.itoa(idx)));R 0}}:{O.io.print(O.str.fmt("Unknown command: {}",cmd));@usage();R 1}}}}};R 0}
+
+@usage
+F()->v{O.io.print("Todo CLI");O.io.print("  add <task>   - Add a new task");O.io.print("  list         - Show all tasks");O.io.print("  done <n>     - Mark task n as done");O.io.print("  rm <n>       - Remove task n");0}

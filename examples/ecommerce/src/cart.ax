@@ -1,0 +1,48 @@
+#S 0="items" 1="carts" 2="product_id" 3="quantity" 4="updated_at" 5="price" 6="coupon"
+#S 7="status" 8="active"
+#D A=O.time.now D=O.dict.set G=O.list.push H=O.http.notfound K=O.list.reduce
+#D P=O.list.findx Q=O.list.len T=O.list.get U=O.list.set V=O.list.filter
+I store
+I products
+
+@create
+F(s)->J{c={"user_id":a0,$0:[],$6:null,$7:$8,$4:A()};@insert($1,c)}
+
+@get
+F(s)->J{cs=@find_many($1,{"user_id":a0,$7:$8});C(Q(cs)>0){O.list.last(cs)}:{@create(a0)}}
+
+@add
+F(s,s,i)->J{c=@get(a0);p=@find_one("products",a1);C(!p){R H("Product not found")};its=c[$0];idx=P(its,\1{a0[$2]==a1});C(idx>=0){old=T(its,idx);nq=old[$3]+a2;its=U(its,idx,D(old,$3,nq))}:{its=G(its,{$2:a1,$3:a2,$5:p[$5],"name":p["name"]})};@update($1,c["id"],{$0:its,$4:A()})}
+
+@remove
+F(s,s)->J{c=@get(a0);its=V(c[$0],\1{a0[$2]!=a1});@update($1,c["id"],{$0:its,$4:A()})}
+
+@update_qty
+F(s,s,i)->J{C(a2<=0){R @remove(a0,a1)};c=@get(a0);its=c[$0];idx=P(its,\1{a0[$2]==a1});C(idx<0){R H("Item not in cart")};old=T(its,idx);its=U(its,idx,D(old,$3,a2));@update($1,c["id"],{$0:its,$4:A()})}
+
+@clear
+F(s)->J{c=@get(a0);@update($1,c["id"],{$0:[],$6:null,$4:A()})}
+
+@total
+F(s)->J{c=@get(a0);its=c[$0];lines=O.list.map(its,\1{{$2:a0[$2],"name":a0["name"],$3:a0[$3],"unit_price":a0[$5],"line_total":a0[$5]*a0[$3]}});sub=K(lines,\2{a0+a1["line_total"]},0.0);cnt=K(its,\2{a0+a1[$3]},0);{"subtotal":sub,"item_count":cnt,"lines":lines,$6:c[$6]}}
+
+@item_count
+F(s)->i{c=@get(a0);K(c[$0],\2{a0+a1[$3]},0)}
+
+@merge
+F(s,s)->J{uc=@get(a0);gc=@find_one($1,a1);C(!gc){R uc};L(it,gc[$0]){idx=P(uc[$0],\1{a0[$2]==it[$2]});C(idx>=0){old=T(uc[$0],idx);nq=old[$3]+it[$3];uc=D(uc,$0,U(uc[$0],idx,D(old,$3,nq)))}:{uc=D(uc,$0,G(uc[$0],it))}};@update($1,uc["id"],{$0:uc[$0],$4:A()});@update($1,a1,{$7:"merged"});uc}
+
+@abandoned
+F(f)->L{cs=@load($1);now=A();thresh=a0*3600.0;V(cs,\1{a0[$7]==$8&&Q(a0[$0])>0&&(now-a0[$4])>thresh})}
+
+@restore
+F(s)->J{c=@find_one($1,a0);C(!c){R H("Cart not found")};@update($1,a0,{$7:$8,$4:A()})}
+
+@validate_items
+F(s)->J{c=@get(a0);issues=[];L(it,c[$0]){p=@find_one("products",it[$2]);C(!p||p[$8]!=true){issues=G(issues,{$2:it[$2],"issue":"unavailable"})}:{C(it[$5]!=p[$5]){issues=G(issues,{$2:it[$2],"issue":"price_changed","old":it[$5],"new":p[$5]})}}};{"valid":Q(issues)==0,"issues":issues}}
+
+@apply_coupon
+F(s,s)->J{c=@get(a0);@update($1,c["id"],{$6:a1,$4:A()})}
+
+@remove_coupon
+F(s)->J{c=@get(a0);@update($1,c["id"],{$6:null,$4:A()})}

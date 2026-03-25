@@ -1,0 +1,32 @@
+{
+  "name": "tree-sitter-axion",
+  "version": "1.0.0",
+  "description": "Tree-sitter grammar for the Axion (.ax) language",
+  "main": "bindings/node",
+  "scripts": {
+    "generate": "tree-sitter generate",
+    "test": "tree-sitter test",
+    "parse": "tree-sitter parse"
+  },
+  "keywords": [
+    "tree-sitter",
+    "parser",
+    "axion"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "tree-sitter": ">=0.21.0"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "^0.26.7"
+  },
+  "tree-sitter": [
+    {
+      "scope": "source.axion",
+      "file-types": [
+        "ax"
+      ],
+      "highlights": "queries/highlights.scm"
+    }
+  ]
+}

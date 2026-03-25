@@ -1,0 +1,52 @@
+#S 0="tags" 1="posts" 2="name" 3="tag not found" 4="post_count"
+#D A=O.dict.get D=O.http.notfound G=O.list.contains H=O.list.len K=O.list.filter
+#D P=O.re.replace Q=O.str.lower T=O.list.map
+I store
+
+@create_tag
+F(s,s)->J{v=store.find_one($0,$2,a0);C(v){R O.http.err("tag exists")};w={"id":O.hash.uuid(),$2:a0,"slug":Q(P(a0,"\s+","-")),"description":a1,"created":O.time.now(),$4:0};store.insert_rec($0,w)}
+
+@get_tag
+F(s)->J{store.find_one($0,"id",a0)}
+
+@get_by_name
+F(s)->J{store.find_one($0,$2,a0)}
+
+@get_by_slug
+F(s)->J{store.find_one($0,"slug",a0)}
+
+@update_tag
+F(s,J)->J{v=@get_tag(a0);C(!v){R D($3)};store.update_rec($0,a0,a1)}
+
+@delete_tag
+F(s)->v{v=@get_tag(a0);C(!v){R D($3)};w=store.load_col($1);L(p,w){x=A(p,$0);C(G(x,A(v,$2))){y=K(x,\1{a0!=A(v,$2)});store.update_rec($1,A(p,"id"),{$0:y})}};store.delete_rec($0,a0)}
+
+@list_tags
+F()->L{store.load_col($0)}
+
+@tag_cloud
+F()->L{v=store.load_col($0);w=store.load_col($1);T(v,\1{x=A(a0,$2);y=K(w,\1{G(A(a0,$0),x)});z=H(y);O.dict.merge(a0,{$4:z,"weight":@calc_weight(z)})})}
+
+@calc_weight
+F(i)->i{C(a0<=1){R 1};C(a0<=3){R 2};C(a0<=5){R 3};C(a0<=10){R 4};5}
+
+@link_post_tag
+F(s,s)->v{v=@get_by_name(a1);C(!v){@create_tag(a1,"")};w=store.find_one($1,"id",a0);C(!w){R D("post not found")};x=A(w,$0);C(!G(x,a1)){y=O.list.push(x,a1);store.update_rec($1,a0,{$0:y})}}
+
+@unlink_post_tag
+F(s,s)->v{v=store.find_one($1,"id",a0);C(!v){R D("post not found")};w=A(v,$0);x=K(w,\1{a0!=a1});store.update_rec($1,a0,{$0:x})}
+
+@posts_by_tag
+F(s)->L{v=store.load_col($1);K(v,\1{G(A(a0,$0),a0)&&A(a0,"status")=="published"})}
+
+@popular_tags
+F(i)->L{v=@tag_cloud();w=O.list.sortby(v,\1{0-A(a0,$4)});O.list.slice(w,0,a0)}
+
+@merge_tags
+F(s,s)->v{v=@posts_by_tag(a0);L(p,v){@unlink_post_tag(A(p,"id"),a0);@link_post_tag(A(p,"id"),a1)};w=@get_by_name(a0);C(w){@delete_tag(A(w,"id"))}}
+
+@rename_tag
+F(s,s)->J{v=@get_by_name(a0);C(!v){R D($3)};w=store.update_rec($0,A(v,"id"),{$2:a1,"slug":Q(P(a1,"\s+","-"))});x=store.load_col($1);L(p,x){y=A(p,$0);C(G(y,a0)){z=T(y,\1{a0==a0?a1:a0});store.update_rec($1,A(p,"id"),{$0:z})}};w}
+
+@tag_stats
+F()->J{v=store.load_col($0);w=store.load_col($1);{"total_tags":H(v),"total_posts":H(w),"avg_tags_per_post":H(v)>0?H(w)/H(v):0}}

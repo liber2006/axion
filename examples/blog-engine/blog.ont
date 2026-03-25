@@ -1,0 +1,61 @@
+@post
+  mk: create_post(str, str, L, str) -> J
+  upd: update_post(str, J) -> J
+  del: delete_post(str) -> v
+  get: get_post(str) -> J
+  ls: list_posts(J) -> L
+  pub: publish_post(str) -> J
+  unpub: unpublish_post(str) -> J
+  sched: schedule_post(str, f) -> J
+  slug: slugify(str) -> str
+  md2h: markdown_to_html(str) -> str
+  rel: related_posts(str, i) -> L
+  arch: archive_by_month(i, i) -> L
+  draft: list_drafts() -> L
+
+@tag
+  mk: create_tag(str, str) -> J
+  upd: update_tag(str, J) -> J
+  del: delete_tag(str) -> v
+  get: get_tag(str) -> J
+  ls: list_tags() -> L
+  cloud: tag_cloud() -> L
+  link: link_post_tag(str, str) -> v
+  unlink: unlink_post_tag(str, str) -> v
+  posts: posts_by_tag(str) -> L
+
+@search
+  query: full_text_search(str) -> L
+  idx: index_post(J) -> v
+  rmidx: remove_index(str) -> v
+  adv: advanced_search(J) -> L
+
+@comment
+  mk: create_comment(str, str, str, str) -> J
+  del: delete_comment(str) -> v
+  ls: list_comments(str) -> L
+  reply: create_reply(str, str, str, str) -> J
+  tree: comment_tree(str) -> L
+  cnt: comment_count(str) -> i
+
+@auth
+  login: authenticate(str, str) -> J
+  verify: verify_token(str) -> J
+  logout: invalidate_token(str) -> v
+  reg: register_user(str, str, str) -> J
+  guard: require_auth(s) -> J
+
+@feed
+  rss: generate_rss(i) -> str
+  atom: generate_atom(i) -> str
+  item: format_feed_item(J) -> str
+
+@store
+  load: load_collection(str) -> L
+  save: save_collection(str, L) -> v
+  fone: find_one(str, str, str) -> J
+  fall: find_all(str, str, str) -> L
+  ins: insert_record(str, J) -> J
+  upd: update_record(str, str, J) -> J
+  del: delete_record(str, str) -> v
+  init: init_store() -> v

@@ -1,0 +1,11 @@
+@greet
+F(s)->s{O.str.fmt("Hello, {}!",a0)}
+
+@add
+F(i,i)->i{a0+a1}
+
+@factorial
+F(i)->i{a0<=1?1:a0*@factorial(a0-1)}
+
+@main
+F()->v{O.io.print(@greet("World"));O.io.print(O.str.fmt("2+3={}",@add(2,3)));O.io.print(O.str.fmt("5!={}",@factorial(5)))}

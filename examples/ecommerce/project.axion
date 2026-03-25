@@ -1,0 +1,32 @@
+[project]
+name = ecommerce
+version = 0.1.0
+entry = main
+
+[ontology]
+std = true
+custom = ["ecommerce.ont"]
+
+[modules]
+main = src/main.ax
+products = src/products.ax
+cart = src/cart.ax
+inventory = src/inventory.ax
+discounts = src/discounts.ax
+checkout = src/checkout.ax
+orders = src/orders.ax
+users = src/users.ax
+reviews = src/reviews.ax
+store = src/store.ax
+
+[specs]
+main = specs/main.spec
+products = specs/products.spec
+cart = specs/cart.spec
+inventory = specs/inventory.spec
+discounts = specs/discounts.spec
+checkout = specs/checkout.spec
+orders = specs/orders.spec
+users = specs/users.spec
+reviews = specs/reviews.spec
+store = specs/store.spec

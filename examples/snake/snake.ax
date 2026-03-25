@@ -1,0 +1,121 @@
+@extern setup_terminal
+X()->v
+@extern restore_terminal
+X()->v
+@extern read_key
+X()->i
+@extern usleep_ms
+X(i)->v
+@extern rand_int
+X(i)->i
+@extern clear_screen
+X()->v
+@extern move_cursor
+X(i,i)->v
+@extern print_str
+X(s)->v
+@extern print_int
+X(i)->v
+@extern hide_cursor
+X()->v
+@extern show_cursor
+X()->v
+
+@init_game
+F(i,i)->v{__C("
+  g_width = a0; g_height = a1;
+  g_snake_len = 3; g_score = 0; g_dir = 1; g_alive = 1;
+  g_food_x = 0; g_food_y = 0;
+  for(int i=0;i<3;i++){g_sx[i]=a0/2-i; g_sy[i]=a1/2;}
+");@place_food}
+
+@place_food
+F()->v{__C("
+  int ok=0;
+  while(!ok){
+    g_food_x = 1 + ax_rand_int(g_width-2);
+    g_food_y = 1 + ax_rand_int(g_height-2);
+    ok=1;
+    for(int i=0;i<g_snake_len;i++){
+      if(g_sx[i]==g_food_x && g_sy[i]==g_food_y){ok=0;break;}
+    }
+  }
+")}
+
+@move_snake
+F(i)->i{__C("
+  int dx=0,dy=0;
+  switch(a0){case 0:dy=-1;break;case 1:dx=1;break;case 2:dy=1;break;case 3:dx=-1;break;}
+  int nx=g_sx[0]+dx, ny=g_sy[0]+dy;
+  if(nx<=0||nx>=g_width-1||ny<=0||ny>=g_height-1) return 0;
+  for(int i=1;i<g_snake_len;i++){if(g_sx[i]==nx&&g_sy[i]==ny) return 0;}
+  int ate=(nx==g_food_x&&ny==g_food_y);
+  if(!ate){
+    for(int i=g_snake_len-1;i>0;i--){g_sx[i]=g_sx[i-1];g_sy[i]=g_sy[i-1];}
+  } else {
+    for(int i=g_snake_len;i>0;i--){g_sx[i]=g_sx[i-1];g_sy[i]=g_sy[i-1];}
+    g_snake_len++; g_score+=10;
+  }
+  g_sx[0]=nx; g_sy[0]=ny;
+  if(ate) ax_place_food();
+  return 1;
+")}
+
+@render
+F()->v{__C("
+  ax_move_cursor(0,0);
+  for(int y=0;y<g_height;y++){
+    for(int x=0;x<g_width;x++){
+      if(y==0||y==g_height-1){ax_print_str(\"#\");}
+      else if(x==0||x==g_width-1){ax_print_str(\"#\");}
+      else if(x==g_food_x&&y==g_food_y){ax_print_str(\"*\");}
+      else {
+        int is_snake=0;
+        for(int i=0;i<g_snake_len;i++){
+          if(g_sx[i]==x&&g_sy[i]==y){
+            is_snake=1;
+            if(i==0) ax_print_str(\"@\");
+            else ax_print_str(\"o\");
+            break;
+          }
+        }
+        if(!is_snake) ax_print_str(\" \");
+      }
+    }
+    ax_print_str(\"\\n\");
+  }
+  ax_print_str(\"Score: \"); ax_print_int(g_score);
+  ax_print_str(\"  |  WASD to move, Q to quit\\n\");
+")}
+
+@game_loop
+F()->v{__C("
+  ax_setup_terminal();
+  ax_hide_cursor();
+  ax_clear_screen();
+  ax_init_game(30, 20);
+  int speed = 120;
+  while(g_alive){
+    ax_render();
+    int key = ax_read_key();
+    if(key=='q'||key=='Q') break;
+    if(key=='w'||key=='W'||key==65) g_dir=(g_dir!=2)?0:g_dir;
+    if(key=='d'||key=='D'||key==67) g_dir=(g_dir!=3)?1:g_dir;
+    if(key=='s'||key=='S'||key==66) g_dir=(g_dir!=0)?2:g_dir;
+    if(key=='a'||key=='A'||key==68) g_dir=(g_dir!=1)?3:g_dir;
+    g_alive = ax_move_snake(g_dir);
+    ax_usleep_ms(speed);
+    if(g_score>50 && speed>60) speed=80;
+    if(g_score>100 && speed>40) speed=50;
+  }
+  ax_clear_screen();
+  ax_move_cursor(0,0);
+  ax_show_cursor();
+  ax_restore_terminal();
+  ax_print_str(\"\\n  GAME OVER!\\n  Final Score: \");
+  ax_print_int(g_score);
+  ax_print_str(\"\\n\\n\");
+")}
+
+@main
+F()->v{@game_loop}

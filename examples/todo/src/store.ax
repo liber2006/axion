@@ -1,0 +1,16 @@
+# Todo store - load/save/mutate task list
+
+@load
+F(s)->L{C(O.fs.exists(a0)){O.conv.json_dec(O.fs.read(a0))}:{[]}}
+
+@save
+F(L,s)->v{O.fs.write(a1,O.conv.json_enc(a0));0}
+
+@add_task
+F(L,s)->L{task={"text":a1,"done":false};O.list.push(a0,task)}
+
+@mark_done
+F(L,i)->L{idx=a1-1;task=O.list.get(a0,idx);updated=O.dict.set(task,"done",true);O.list.set(a0,idx,updated)}
+
+@remove
+F(L,i)->L{idx=a1-1;before=O.list.slice(a0,0,idx);after=O.list.slice(a0,idx+1,O.list.len(a0));before+after}

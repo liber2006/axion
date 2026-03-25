@@ -1,0 +1,80 @@
+#S 0="messages.json" 1="reactions" 2="room" 3="Message not found" 4="content"
+#S 5="attachments" 6="typing.json" 7="message" 8="No permission"
+#D A=O.dict.set Aa=O.dict.get D=O.list.len G=O.str.fmt H=O.time.now K=O.list.filter
+#D P=O.math.max Q=O.dict.has T=O.hash.uuid U=O.list.contains V=O.list.findx X=O.list.slice
+#D Y=O.str.lower Z=O.list.push
+I store
+I rooms
+I moderation
+
+@send
+F(s,s,s,s)->J{C(!@is_member(a0,a1)){R {"ok":false,"err":"Not a member"}};C(@is_muted(a0,a1)){R {"ok":false,"err":"You are muted"}};C(@is_banned(a0,a1)){R {"ok":false,"err":"You are banned"}};am=@auto_mod(a0,a1,a2);C(!am["allowed"]){R {"ok":false,"err":am["reason"]}};@record_msg(a1,a0);id=T();msg={"id":id,$2:a0,"author":a1,$4:am["filtered_content"],"type":a3,"created":H(),"edited":false,$1:{},$5:[]};@push_list($0,a0,msg);{"ok":true,$7:msg}}
+
+@edit
+F(s,s,s)->J{msg=@find_msg(a0);C(msg=={}){R {"ok":false,"err":$3}};C(msg["author"]!=a1){R {"ok":false,"err":"Can only edit own messages"}};msg=A(msg,$4,a2);msg=A(msg,"edited",true);msg=A(msg,"edited_at",H());@update_msg(msg[$2],a0,msg);{"ok":true,$7:msg}}
+
+@delete
+F(s,s)->J{msg=@find_msg(a0);C(msg=={}){R {"ok":false,"err":$3}};C(msg["author"]!=a1&&!@has_perm(msg[$2],a1,"kick")){R {"ok":false,"err":$8}};ms=@get_list($0,msg[$2]);ms=K(ms,\1{a0["id"]!=a0});@set($0,msg[$2],ms);{"ok":true}}
+
+@get
+F(s)->J{@find_msg(a0)}
+
+@find_msg
+F(s)->J{rks=@keys($0);v={};L(rk,rks){ms=@get_list($0,rk);f=O.list.find(ms,\1{a0["id"]==a0});C(f){v=f}};v}
+
+@update_msg
+F(s,s,J)->v{ms=@get_list($0,a0);idx=V(ms,\1{a0["id"]==a1});C(idx>=0){ms=O.list.set(ms,idx,a2);@set($0,a0,ms)};0}
+
+@history
+F(s,i,i)->L{ms=@get_list($0,a0);total=D(ms);start=P(0,total-(a1+1)*a2);end=P(0,total-a1*a2);X(ms,start,end)}
+
+@search
+F(s,s)->L{ms=@get_list($0,a0);q=Y(a1);K(ms,\1{O.str.contains(Y(a0[$4]),q)})}
+
+@add_reaction
+F(s,s,s)->J{msg=@find_msg(a0);C(msg=={}){R {"ok":false,"err":$3}};rx=msg[$1];C(!rx){rx={}};C(!Q(rx,a2)){rx=A(rx,a2,[])};users=Aa(rx,a2);C(!U(users,a1)){users=Z(users,a1);rx=A(rx,a2,users)};msg=A(msg,$1,rx);@update_msg(msg[$2],a0,msg);{"ok":true,$1:rx}}
+
+@rm_reaction
+F(s,s,s)->J{msg=@find_msg(a0);C(msg=={}){R {"ok":false,"err":$3}};rx=msg[$1];C(!rx){R {"ok":true}};C(Q(rx,a2)){users=Aa(rx,a2);users=K(users,\1{a0!=a1});C(D(users)==0){rx=O.dict.del(rx,a2)}:{rx=A(rx,a2,users)}};msg=A(msg,$1,rx);@update_msg(msg[$2],a0,msg);{"ok":true}}
+
+@get_reactions
+F(s)->J{msg=@find_msg(a0);C(msg!={}&&msg[$1]){msg[$1]}:{{}}}
+
+@mark_read
+F(s,s,s)->J{k=G("{}:{}",a0,a1);@set("read_receipts.json",k,{"msg_id":a2,"ts":H()});{"ok":true}}
+
+@get_last_read
+F(s,s)->s{k=G("{}:{}",a0,a1);r=@get("read_receipts.json",k);C(r!={}){r["msg_id"]}:{""}}
+
+@unread_count
+F(s,s)->i{lr=@get_last_read(a0,a1);ms=@get_list($0,a0);C(lr==""){D(ms)}:{idx=V(ms,\1{a0["id"]==lr});C(idx>=0){D(ms)-idx-1}:{D(ms)}}}
+
+@set_typing
+F(s,s,b)->v{k=G("typing:{}",a0);t=@get_list($6,k);C(a2){C(!U(t,a1)){@push_list($6,k,a1)}}:{t=K(t,\1{a0!=a1});@set($6,k,t)};0}
+
+@get_typing
+F(s)->L{k=G("typing:{}",a0);@get_list($6,k)}
+
+@attach_file
+F(s,J)->J{C(!@validate_file(a1)){R {"ok":false,"err":"Invalid file (max 10MB)"}};msg=@find_msg(a0);C(msg=={}){R {"ok":false,"err":$3}};atts=msg[$5];C(!atts){atts=[]};atts=Z(atts,a1);msg=A(msg,$5,atts);@update_msg(msg[$2],a0,msg);{"ok":true}}
+
+@validate_file
+F(J)->b{C(!Q(a0,"name")||!Q(a0,"size")){R false};a0["size"]>0&&a0["size"]<=10485760}
+
+@system_msg
+F(s,s)->J{id=T();msg={"id":id,$2:a0,"author":"system",$4:a1,"type":"system","created":H(),"edited":false,$1:{},$5:[]};@push_list($0,a0,msg);{"ok":true,$7:msg}}
+
+@dm
+F(s,s,s)->J{k=@dm_key(a0,a1);id=T();msg={"id":id,"from":a0,"to":a1,$4:a2,"created":H()};@push_list("dms.json",k,msg);{"ok":true,$7:msg}}
+
+@get_dms
+F(s,s,i)->L{k=@dm_key(a0,a1);ms=@get_list("dms.json",k);total=D(ms);ps=20;start=P(0,total-(a2+1)*ps);end=P(0,total-a2*ps);X(ms,start,end)}
+
+@dm_key
+F(s,s)->s{C(a0<a1){G("dm:{}:{}",a0,a1)}:{G("dm:{}:{}",a1,a0)}}
+
+@pin
+F(s,s,s)->J{C(!@has_perm(a0,a2,"pin")){R {"ok":false,"err":$8}};@pin_msg(a0,a1);{"ok":true}}
+
+@unpin
+F(s,s,s)->J{C(!@has_perm(a0,a2,"pin")){R {"ok":false,"err":$8}};@unpin_msg(a0,a1);{"ok":true}}

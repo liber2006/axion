@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axion"
+version = "0.1.0"
+description = "An agent-optimized programming language with reverse compilation"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+
+[project.scripts]
+axion = "axion.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["axion*"]

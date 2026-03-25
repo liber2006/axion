@@ -1,0 +1,64 @@
+#S 0="rate.json" 1="{}:{}" 2="mutes.json" 3="system" 4="reason" 5="filters.json"
+#S 6="room_id" 7="filtered_content" 8="warnings.json"
+#D A=O.str.fmt D=O.time.now G=O.list.len H=O.list.filter
+I store
+
+@mute
+F(s,s,i)->J{exp=C(a2>0){D()+a2*60.0}:{0.0};m={"user_id":a1,$6:a0,"expires":exp,"created":D()};@set($2,A($1,a0,a1),m);@audit_log(a0,"mute",$3,a1);{"ok":true}}
+
+@unmute
+F(s,s)->J{@del($2,A($1,a0,a1));@audit_log(a0,"unmute",$3,a1);{"ok":true}}
+
+@is_muted
+F(s,s)->b{k=A($1,a0,a1);C(@has($2,k)){m=@get($2,k);C(m["expires"]==0.0){true}:{C(D()<m["expires"]){true}:{@del($2,k);false}}}:{false}}
+
+@ban
+F(s,s,s)->J{b={"user_id":a1,$6:a0,$4:a2,"created":D()};@set("bans.json",A($1,a0,a1),b);@audit_log(a0,"ban",$3,a1);{"ok":true}}
+
+@unban
+F(s,s)->J{@del("bans.json",A($1,a0,a1));@audit_log(a0,"unban",$3,a1);{"ok":true}}
+
+@is_banned
+F(s,s)->b{@has("bans.json",A($1,a0,a1))}
+
+@word_filter
+F(s)->s{ws=@get_filters();v=a0;L(w,ws){v=O.str.replace(v,w,O.str.repeat("*",O.str.len(w)))};v}
+
+@add_filter
+F(s)->v{ws=@get_filters();C(!O.list.contains(ws,a0)){ws=O.list.push(ws,a0);@set($5,"words",ws)};0}
+
+@rm_filter
+F(s)->v{ws=@get_filters();ws=H(ws,\1{a0!=a0});@set($5,"words",ws);0}
+
+@get_filters
+F()->L{C(@has($5,"words")){@get($5,"words")|>O.list.map(\1{a0})}:{[]}}
+
+@check_spam
+F(s,s)->b{k=A("rate:{}:{}",a0,a1);ts=@get_list($0,k);now=D();recent=H(ts,\1{now-a0<5.0});G(recent)>=3}
+
+@check_rate
+F(s)->b{k=A("grate:{}",a0);ts=@get_list($0,k);now=D();recent=H(ts,\1{now-a0<10.0});G(recent)>=5}
+
+@record_msg
+F(s,s)->v{now=D();k1=A("rate:{}:{}",a0,a1);k2=A("grate:{}",a0);@push_list($0,k1,now);@push_list($0,k2,now);ts1=@get_list($0,k1);C(G(ts1)>20){ts1=O.list.slice(ts1,G(ts1)-10,G(ts1));@set($0,k1,ts1)};0}
+
+@warn
+F(s,s,s)->J{w={$6:a0,"user_id":a1,$4:a2,"created":D()};@push_list($8,a1,w);@audit_log(a0,"warn",$3,a1);{"ok":true,"warning":w}}
+
+@get_warns
+F(s)->L{@get_list($8,a0)}
+
+@clear_warns
+F(s)->v{@set($8,a0,[]);0}
+
+@audit_log
+F(s,s,s,s)->v{e={$6:a0,"action":a1,"actor":a2,"target":a3,"ts":D()};@push_list("audit.json",a0,e);0}
+
+@get_audit
+F(s)->L{@get_list("audit.json",a0)}
+
+@auto_mod
+F(s,s,s)->J{C(@check_spam(a1,a0)){R {"allowed":false,$7:a2,$4:"Spam detected: slow down"}};C(@check_rate(a1)){R {"allowed":false,$7:a2,$4:"Rate limit exceeded"}};fc=@word_filter(a2);{"allowed":true,$7:fc,$4:""}}
+
+@escalate
+F(s,s)->s{ws=@get_warns(a0);n=G(ws);M(n){0:"warn",1:"warn",2:"mute",3:"kick",_:"ban"}}

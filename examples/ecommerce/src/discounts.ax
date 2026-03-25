@@ -1,0 +1,50 @@
+#S 0="code" 1="reason" 2="valid" 3="usage_count" 4="discounts" 5="error" 6="subtotal"
+#S 7="discount" 8="savings" 9="min_purchase"
+#D A=O.dict.has D=O.list.head G=O.list.len H=O.list.sortby K=O.dict.merge P=O.math.round
+#D Q=O.time.now T=O.list.map
+I store
+
+@create
+F(J)->J{C(!A(a0,$0)||!A(a0,"type")){R O.http.err("code and type required")};r=K(a0,{"active":true,$3:0,"created_at":Q()});@insert($4,r)}
+
+@get
+F(s)->J{ds=@find_many($4,{$0:a0});C(G(ds)>0){D(ds)}:{null}}
+
+@apply
+F(s,J)->J{d=@get(a0);C(!d){R {$5:"Discount not found"}};v=@validate(a0,a1);C(!v[$2]){R {$5:v[$1]}};sub=a1[$6];M(d["type"]){"percentage":nw=@calc_pct(sub,d["value"]);{$6:nw,$7:sub-nw,$0:a0,"type":"percentage"},"fixed":nw=@calc_fixed(sub,d["value"]);{$6:nw,$7:d["value"],$0:a0,"type":"fixed"},"bogo":its=@calc_bogo(a1["items"]);{"items":its,$0:a0,"type":"bogo"},_:{$5:"Unknown discount type"}};@inc_usage(a0);r}
+
+@validate
+F(s,J)->J{d=@get(a0);C(!d){R {$2:false,$1:"Not found"}};C(!d["active"]){R {$2:false,$1:"Inactive"}};C(@is_expired(d)){R {$2:false,$1:"Expired"}};C(A(d,"max_uses")){C(d[$3]>=d["max_uses"]){R {$2:false,$1:"Usage limit reached"}}};C(A(d,$9)){C(!@check_min(a1[$6],d[$9])){R {$2:false,$1:O.str.fmt("Minimum purchase: {}",O.conv.ftoa(d[$9]))}}};{$2:true,$1:"OK"}}
+
+@calc_pct
+F(f,f)->f{P(a0*(1.0-a1/100.0),2)}
+
+@calc_fixed
+F(f,f)->f{O.math.max(0.0,P(a0-a1,2))}
+
+@calc_bogo
+F(L)->L{s=H(a0,\1{a0["price"]});C(G(s)<2){R s};cheap=D(s);T(s,\1{C(a0["product_id"]==cheap["product_id"]){O.dict.set(a0,$7,a0["price"])}:{a0}})}
+
+@check_min
+F(f,f)->b{a0>=a1}
+
+@is_expired
+F(J)->b{C(A(a0,"expires_at")){a0["expires_at"]<Q()}:{false}}
+
+@stack
+F(L,J)->J{tot=a1;L(code,a0){r=@apply(code,tot);C(!A(r,$5)){tot=K(tot,r)}};tot}
+
+@best
+F(L,J)->J{results=T(a0,\1{r=@apply(a0,a1);C(A(r,$5)){{$0:a0,$8:0.0}}:{{$0:a0,$8:E(r[$7],0.0)}}});s=H(results,\1{0-a0[$8]});C(G(s)>0){D(s)}:{{$0:"",$8:0.0}}}
+
+@list_active
+F()->L{ds=@load($4);O.list.filter(ds,\1{a0["active"]==true&&!@is_expired(a0)})}
+
+@deactivate
+F(s)->v{d=@get(a0);C(d){@update($4,d["id"],{"active":false})};0}
+
+@usage_count
+F(s)->i{d=@get(a0);C(d){E(d[$3],0)}:{0}}
+
+@inc_usage
+F(s)->v{d=@get(a0);C(d){@update($4,d["id"],{$3:E(d[$3],0)+1})};0}

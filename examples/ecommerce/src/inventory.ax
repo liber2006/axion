@@ -1,0 +1,42 @@
+#S 0="inventory" 1="available" 2="reserved" 3="product_id" 4="threshold"
+#D A=O.math.max D=O.list.filter G=O.list.reduce H=O.list.len
+I store
+
+@check
+F(s)->i{r=@find_one($0,a0);C(r){r[$1]}:{0}}
+
+@reserve
+F(s,i)->b{r=@find_one($0,a0);C(!r){R false};C(r[$1]<a1){R false};nv=r[$1]-a1;nr=E(r[$2],0)+a1;@update($0,a0,{$1:nv,$2:nr});@log_change(a0,"reserve",a1);true}
+
+@release
+F(s,i)->v{r=@find_one($0,a0);C(r){nv=r[$1]+a1;nr=A(0,E(r[$2],0)-a1);@update($0,a0,{$1:nv,$2:nr});@log_change(a0,"release",a1)};0}
+
+@restock
+F(s,i)->i{r=@find_one($0,a0);C(r){nv=r[$1]+a1;@update($0,a0,{$1:nv});@log_change(a0,"restock",a1);nv}:{rec={"id":a0,$3:a0,$1:a1,$2:0,$4:5};@insert($0,rec);@log_change(a0,"initial_stock",a1);a1}}
+
+@low_alerts
+F(i)->L{inv=@load($0);D(inv,\1{a0[$1]<=E(a0[$4],a1)})}
+
+@bulk_check
+F(L)->J{G(a0,\2{O.dict.set(a0,a1,@check(a1))},{})}
+
+@set_threshold
+F(s,i)->v{r=@find_one($0,a0);C(r){@update($0,a0,{$4:a1})}:{@insert($0,{"id":a0,$3:a0,$1:0,$2:0,$4:a1})};0}
+
+@history
+F(s)->L{h=@find_many("stock_history",{$3:a0});O.list.sortby(h,\1{a0["timestamp"]})}
+
+@available
+F(s,i)->b{s=@check(a0);s>=a1}
+
+@deduct
+F(s,i)->i{r=@find_one($0,a0);C(!r){R 0};nv=A(0,r[$1]-a1);nr=A(0,E(r[$2],0)-a1);@update($0,a0,{$1:nv,$2:nr});@log_change(a0,"deduct",a1);nv}
+
+@summary
+F()->J{inv=@load($0);tp=H(inv);ts=G(inv,\2{a0+a1[$1]},0);lc=H(D(inv,\1{a0[$1]<=E(a0[$4],5)}));{"total_products":tp,"total_stock":ts,"low_stock_count":lc}}
+
+@adjust
+F(s,i,s)->J{r=@find_one($0,a0);C(!r){R O.http.notfound("Inventory record not found")};nv=A(0,r[$1]+a1);@update($0,a0,{$1:nv});@log_change(a0,O.str.fmt("adjust:{}",a2),a1);{$3:a0,"new_available":nv,"adjustment":a1,"reason":a2}}
+
+@log_change
+F(s,s,i)->v{@insert("stock_history",{$3:a0,"action":a1,"quantity":a2,"timestamp":O.time.now()});0}

@@ -1,0 +1,36 @@
+#S 0="base_url" 1="headers" 2="rate_window"
+#D A=O.dict.get D=O.io.println G=O.str.starts H=O.env.get K=O.dict.set P=O.str.fmt
+#D Q=O.log.info T=O.conv.json_enc U=O.conv.itoa
+I routes
+I store
+I ratelimit
+
+@config
+F()->J{port=E(H("PORT"),"8080");base=E(H("BASE_URL"),"http://localhost:8080");data=E(H("DATA_PATH"),"data/store.json");rl_max=E(O.conv.atoi(H("RATE_LIMIT_MAX")),60);rl_win=E(O.conv.atof(H("RATE_LIMIT_WINDOW")),60.0);{"port":port,$0:base,"data_path":data,"rate_max":rl_max,$2:rl_win}}
+
+@init_state
+F()->J{cfg=@config();st=@init(A(cfg,"data_path"));rc=@init(A(cfg,"rate_max"),A(cfg,$2));{"store":st,"rate_config":rc,$0:A(cfg,$0),"config":cfg,"start_time":O.time.now()}}
+
+@match_route
+F(s,s)->s{C(a0=="POST"){C(a1=="/api/shorten"){R "create"};C(a1=="/api/shorten/bulk"){R "bulk"}};C(a0=="GET"){C(a1=="/api/health"){R "health"};C(a1=="/api/stats"){R "global_stats"};C(G(a1,"/api/stats/")){R "stats"};C(G(a1,"/api/info/")){R "info"};C(a1=="/api/urls"){R "list"};C(G(a1,"/api/search")){R "search"};C(O.str.len(a1)>1){R "redirect"}};C(a0=="DELETE"){C(G(a1,"/api/urls/")){R "delete"}};"not_found"}
+
+@dispatch
+F(J,J)->J{method=A(a0,"method");path=A(a0,"path");route=@match_route(method,path);@log_request(method,path,0);M(route){"create":@create_short(a0,a1),"bulk":@create_bulk(a0,a1),"redirect":@redirect(a0,a1),"stats":@get_stats(a0,a1),"info":@get_info(a0,a1),"delete":@delete_url(a0,a1),"list":@list_urls(a0,a1),"global_stats":@handle_global_stats(a0,a1),"search":@handle_search(a0,a1),"health":@health(a0,a1),_:O.http.notfound("Route not found")}|>@cors_headers}
+
+@parse_request
+F(J)->J{method=E(A(a0,"method"),"GET");path=E(A(a0,"path"),"/");headers=E(A(a0,$1),{});body=E(A(a0,"body"),{});query=E(A(a0,"query"),{});{"method":O.str.upper(method),"path":path,$1:headers,"body":body,"query":query,"remote_addr":E(A(a0,"remote_addr"),"0.0.0.0")}}
+
+@log_request
+F(s,s,i)->v{Q(P("{} {} -> {}",a0,a1,U(a2)));0}
+
+@cors_headers
+F(J)->J{h=E(A(a0,$1),{});h=K(h,"Access-Control-Allow-Origin","*");h=K(h,"Access-Control-Allow-Methods","GET,POST,DELETE,OPTIONS");h=K(h,"Access-Control-Allow-Headers","Content-Type");K(a0,$1,h)}
+
+@auto_save
+F(J)->v{cfg=A(a0,"config");path=A(cfg,"data_path");st=A(a0,"store");@save(st,path);O.log.debug("Store auto-saved");0}
+
+@shutdown
+F(J)->v{Q("Shutting down...");@auto_save(a0);Q("Goodbye.");0}
+
+@main
+F()->v{D("=== URL Shortener ===");state=@init_state();cfg=A(state,"config");D(P("Listening on port {}",A(cfg,"port")));D(P("Base URL: {}",A(cfg,$0)));D(P("Rate limit: {} req/{}s",U(A(cfg,"rate_max")),O.conv.ftoa(A(cfg,$2))));W(true){raw=E(O.io.readln(),null);C(raw==null){@shutdown(state);R 0};C(raw=="quit"){@shutdown(state);R 0};req=E(O.conv.json_dec(raw),null);C(req!=null){parsed=@parse_request(req);resp=@dispatch(parsed,state);D(T(resp));st=A(state,"store");@auto_save(state)}:{D(T(O.http.err("Invalid request JSON")))}};0}

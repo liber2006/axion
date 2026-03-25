@@ -1,0 +1,51 @@
+#S 0="users" 1="password" 2="email" 3="User not found" 4="wishlist" 5="addresses"
+#S 6="default_address"
+#D A=O.http.notfound D=O.hash.sha256 G=O.http.err H=O.dict.has K=O.dict.omit
+#D P=O.validate.email Q=O.http.unauth T=O.list.filter U=O.list.push V=O.list.len
+#D X=O.str.len Y=O.http.ok
+I store
+
+@register
+F(J)->J{C(!H(a0,$2)||!H(a0,$1)){R G("Email and password required")};C(!P(a0[$2])){R G("Invalid email")};C(X(a0[$1])<8){R G("Password must be 8+ characters")};ex=@by_email(a0[$2]);C(ex){R G("Email already registered")};u={$2:a0[$2],$1:D(a0[$1]),"name":E(a0["name"],""),$5:[],$6:null,$4:[],"active":true};r=@insert($0,u);O.http.created(K(r,[$1]))}
+
+@login
+F(s,s)->J{u=@by_email(a0);C(!u){R Q("Invalid credentials")};C(u[$1]!=D(a1)){R Q("Invalid credentials")};C(!E(u["active"],true)){R O.http.forbid("Account deactivated")};tok=D(O.str.cat(u["id"],O.conv.ftoa(O.time.now())));{"user_id":u["id"],"token":tok,$2:u[$2],"name":u["name"]}}
+
+@profile
+F(s)->J{u=@find_one($0,a0);C(u){Y(K(u,[$1]))}:{A($3)}}
+
+@update
+F(s,J)->J{u=@find_one($0,a0);C(!u){R A($3)};safe=K(a1,[$1,"id"]);@update($0,a0,safe)}
+
+@add_addr
+F(s,J)->J{u=@find_one($0,a0);C(!u){R A($3)};C(!H(a1,"street")||!H(a1,"city")){R G("Street and city required")};addr=O.dict.set(a1,"id",O.hash.uuid());addrs=U(E(u[$5],[]),addr);up=@update($0,a0,{$5:addrs});C(V(addrs)==1){@update($0,a0,{$6:addr["id"]})};up}
+
+@rm_addr
+F(s,s)->J{u=@find_one($0,a0);C(!u){R A($3)};addrs=T(E(u[$5],[]),\1{a0["id"]!=a1});up=@update($0,a0,{$5:addrs});C(u[$6]==a1){da=C(V(addrs)>0){O.list.head(addrs)["id"]}:{null};@update($0,a0,{$6:da})};up}
+
+@set_default
+F(s,s)->J{u=@find_one($0,a0);C(!u){R A($3)};has=O.list.some(E(u[$5],[]),\1{a0["id"]==a1});C(!has){R G("Address not found")};@update($0,a0,{$6:a1})}
+
+@passwd
+F(s,s,s)->b{u=@find_one($0,a0);C(!u){R false};C(u[$1]!=D(a1)){R false};C(X(a2)<8){R false};@update($0,a0,{$1:D(a2)});true}
+
+@deactivate
+F(s)->v{@update($0,a0,{"active":false});0}
+
+@wish_add
+F(s,s)->J{u=@find_one($0,a0);C(!u){R A($3)};wl=E(u[$4],[]);C(O.list.contains(wl,a1)){R Y({$4:wl})};wl=U(wl,a1);@update($0,a0,{$4:wl})}
+
+@wish_rm
+F(s,s)->J{u=@find_one($0,a0);C(!u){R A($3)};wl=T(E(u[$4],[]),\1{a0!=a1});@update($0,a0,{$4:wl})}
+
+@wish_get
+F(s)->L{u=@find_one($0,a0);C(!u){R []};wl=E(u[$4],[]);O.list.map(wl,\1{p=@find_one("products",a0);C(p){p}:{{"id":a0,"error":"not found"}}})}
+
+@wish_to_cart
+F(s,s)->J{@wish_rm(a0,a1);I cart;@add(a0,a1,1)}
+
+@validate_email
+F(s)->b{C(!P(a0)){R false};ex=@by_email(a0);!ex}
+
+@by_email
+F(s)->J{us=@load($0);O.list.find(us,\1{a0[$2]==a1})}

@@ -1,0 +1,15 @@
+@greet a0=name
+  approach: string_format
+  note: single_template_pattern
+
+@add a0=a a1=b
+  approach: direct_arithmetic
+  alt: math.add ontology_call rejected:unnecessary_overhead
+
+@factorial a0=n
+  approach: recursive_ternary
+  alt: iterative_loop rejected:more_tokens_no_benefit
+
+@main
+  approach: sequential_demo
+  note: demonstrates_greet_add_factorial

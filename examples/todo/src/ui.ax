@@ -1,0 +1,7 @@
+# Todo UI - display formatting
+
+@show_tasks
+F(L)->v{C(O.list.len(a0)==0){O.io.print("No tasks yet. Add one with: todo add <task>")}:{O.io.print(O.str.fmt("Tasks ({}):",O.conv.itoa(O.list.len(a0))));L(i,O.list.range(0,O.list.len(a0))){task=O.list.get(a0,i);idx=O.conv.itoa(i+1);mark=O.dict.get(task,"done")==true?"x":" ";text=O.dict.get(task,"text");O.io.print(O.str.fmt("  {}. [{}] {}",idx,mark,text))}};0}
+
+@fmt_task
+F(J,i)->s{mark=O.dict.get(a0,"done")==true?"x":" ";text=O.dict.get(a0,"text");O.str.fmt("  {}. [{}] {}",O.conv.itoa(a1),mark,text)}

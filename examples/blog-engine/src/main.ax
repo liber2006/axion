@@ -1,0 +1,124 @@
+#S 0="status" 1="route not found" 2="/posts/:id"
+#D A=O.dict.get D=O.http.ok G=O.dict.has H=O.http.notfound K=O.http.created P=O.io.println
+#D Q=O.dict.omit T=O.conv.atoi U=O.io.readln
+I store
+I posts
+I tags
+I search
+I comments
+I auth
+I feed
+
+@init
+F()->v{store.init_store();O.log.info("Blog engine initialized")}
+
+@route
+F(s,s,J)->J{M(a0){"GET":@handle_get(a1,a2),"POST":@handle_post(a1,a2),"PUT":@handle_put(a1,a2),"DELETE":@handle_delete(a1,a2),_:O.http.err("method not allowed")}}
+
+@handle_get
+F(s,J)->J{M(a0){"/posts":@api_list_posts(a1),"/posts/drafts":@api_list_drafts(a1),$2:@api_get_post(a1),"/posts/:id/comments":@api_list_comments(a1),"/posts/:id/related":@api_related(a1),"/tags":@api_list_tags(),"/tags/cloud":@api_tag_cloud(),"/tags/:id/posts":@api_tag_posts(a1),"/search":@api_search(a1),"/feed/rss":@api_rss(),"/feed/atom":@api_atom(),"/archive":@api_archive(a1),"/archive/:year/:month":@api_archive_month(a1),"/users":@api_list_users(a1),_:H($1)}}
+
+@handle_post
+F(s,J)->J{M(a0){"/posts":@api_create_post(a1),"/posts/:id/publish":@api_publish(a1),"/posts/:id/unpublish":@api_unpublish(a1),"/posts/:id/schedule":@api_schedule(a1),"/posts/:id/comments":@api_create_comment(a1),"/posts/:id/comments/:cid/reply":@api_reply(a1),"/tags":@api_create_tag(a1),"/auth/register":@api_register(a1),"/auth/login":@api_login(a1),"/auth/logout":@api_logout(a1),_:H($1)}}
+
+@handle_put
+F(s,J)->J{M(a0){$2:@api_update_post(a1),"/tags/:id":@api_update_tag(a1),_:H($1)}}
+
+@handle_delete
+F(s,J)->J{M(a0){$2:@api_delete_post(a1),"/tags/:id":@api_delete_tag(a1),"/comments/:id":@api_delete_comment(a1),_:H($1)}}
+
+@api_list_posts
+F(J)->J{v=E(A(a0,"page"),0);w=E(A(a0,"page_size"),10);D(posts.list_published(v,w))}
+
+@api_list_drafts
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};D(posts.list_drafts())}
+
+@api_get_post
+F(J)->J{v=A(a0,"id");w=posts.get_post(v);C(!w){R H("post not found")};posts.increment_views(v);D(posts.render_post(w))}
+
+@api_create_post
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};w=posts.create_post(A(a0,"title"),A(a0,"body"),E(A(a0,"tags"),[]),A(v,"username"));K(w)}
+
+@api_update_post
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};w=posts.update_post(A(a0,"id"),Q(a0,["id","token"]));D(w)}
+
+@api_delete_post
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};posts.delete_post(A(a0,"id"));comments.delete_by_post(A(a0,"id"));D({"deleted":true})}
+
+@api_publish
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};D(posts.publish(A(a0,"id")))}
+
+@api_unpublish
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};D(posts.unpublish(A(a0,"id")))}
+
+@api_schedule
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};D(posts.schedule(A(a0,"id"),A(a0,"publish_at")))}
+
+@api_list_comments
+F(J)->J{v=A(a0,"id");w=E(A(a0,"tree"),false);x=w?comments.comment_tree(v):comments.list_comments(v);D(x)}
+
+@api_create_comment
+F(J)->J{v=comments.create_comment(A(a0,"id"),A(a0,"author"),A(a0,"email"),A(a0,"body"));K(v)}
+
+@api_reply
+F(J)->J{v=comments.create_reply(A(a0,"cid"),A(a0,"author"),A(a0,"email"),A(a0,"body"));K(v)}
+
+@api_delete_comment
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};comments.delete_comment(A(a0,"id"));D({"deleted":true})}
+
+@api_list_tags
+F()->J{D(tags.list_tags())}
+
+@api_tag_cloud
+F()->J{D(tags.tag_cloud())}
+
+@api_tag_posts
+F(J)->J{v=A(a0,"id");D(tags.posts_by_tag(v))}
+
+@api_create_tag
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};w=tags.create_tag(A(a0,"name"),E(A(a0,"description"),""));K(w)}
+
+@api_update_tag
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};D(tags.update_tag(A(a0,"id"),Q(a0,["id","token"])))}
+
+@api_delete_tag
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};tags.delete_tag(A(a0,"id"));D({"deleted":true})}
+
+@api_search
+F(J)->J{v=A(a0,"q");w=E(A(a0,"page"),0);x=E(A(a0,"page_size"),10);D(search.search_paginated(v,w,x))}
+
+@api_rss
+F()->J{v=feed.generate_rss(20);D({"content_type":"application/rss+xml","body":v})}
+
+@api_atom
+F()->J{v=feed.generate_atom(20);D({"content_type":"application/atom+xml","body":v})}
+
+@api_archive
+F(J)->J{D(posts.archive_months())}
+
+@api_archive_month
+F(J)->J{v=T(A(a0,"year"));w=T(A(a0,"month"));D(posts.archive_by_month(v,w))}
+
+@api_related
+F(J)->J{v=A(a0,"id");w=E(A(a0,"limit"),5);D(posts.related_posts(v,w))}
+
+@api_register
+F(J)->J{v=auth.register(A(a0,"username"),A(a0,"email"),A(a0,"password"));K(v)}
+
+@api_login
+F(J)->J{v=auth.authenticate(A(a0,"username"),A(a0,"password"));D(v)}
+
+@api_logout
+F(J)->J{auth.invalidate(A(a0,"token"));D({"logged_out":true})}
+
+@api_list_users
+F(J)->J{v=@guard(a0);C(G(v,$0)){R v};D(auth.list_users())}
+
+@guard
+F(J)->J{v=E(A(a0,"token"),"");auth.require_auth(v)}
+
+@cron_tick
+F()->v{posts.process_scheduled();auth.cleanup_tokens()}
+
+@main
+F()->v{@init();P("Blog engine ready.");v=U();W(v!="quit"){w=E(O.conv.json_dec(v),{});x=E(A(w,"method"),"GET");y=E(A(w,"path"),"/");z=E(A(w,"data"),{});v1=@route(x,y,O.dict.merge(z,E(A(w,"params"),{})));P(O.conv.json_enc(v1));v=U()}}

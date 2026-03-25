@@ -1,0 +1,41 @@
+#S 0="valid" 1="error" 2="normalized"
+#D A=O.str.len D=O.str.slice G=O.str.split H=O.conv.atof K=O.conv.itoa P=O.str.starts
+#D Q=O.list.head T=O.math.pow U=O.str.cat
+@charset
+F()->s{"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"}
+
+@gen_code
+F(i)->s{c=@charset();n=A(c);v="";L(x,O.list.range(0,a0)){idx=O.math.rand_int(0,n-1);v=U(v,D(c,idx,idx+1))};v}
+
+@gen_code_default
+F()->s{@gen_code(6)}
+
+@has_scheme
+F(s)->b{P(a0,"http://")==true?true:P(a0,"https://")}
+
+@add_scheme
+F(s)->s{@has_scheme(a0)?a0:U("https://",a0)}
+
+@strip_trailing
+F(s)->s{n=A(a0);C(n>1){last=D(a0,n-1,n);last=="/"?D(a0,0,n-1):a0}:{a0}}
+
+@extract_domain
+F(s)->s{v=a0;C(@has_scheme(v)){parts=G(v,"://");rest=O.list.get(parts,1);segs=G(rest,"/");Q(segs)}:{segs=G(v,"/");Q(segs)}}
+
+@normalize
+F(s)->s{v=O.str.trim(a0);v=@add_scheme(v);v=@strip_trailing(v);v}
+
+@is_blacklisted
+F(s)->b{bl=["localhost","127.0.0.1","0.0.0.0","example.com"];O.list.contains(bl,a0)}
+
+@validate_url
+F(s)->J{C(A(a0)==0){R {$0:false,$1:"URL is empty",$2:null}};v=@normalize(a0);C(O.validate.url(v)==false){R {$0:false,$1:"Invalid URL format",$2:null}};d=@extract_domain(v);C(@is_blacklisted(d)){R {$0:false,$1:"Domain is blacklisted",$2:null}};{$0:true,$1:null,$2:v}}
+
+@validate_custom_code
+F(s)->J{n=A(a0);C(n<3){R {$0:false,$1:"Code must be at least 3 characters"}};C(n>20){R {$0:false,$1:"Code must be at most 20 characters"}};C(O.re.match(a0,"^[a-zA-Z0-9-]+$")==false){R {$0:false,$1:"Code must be alphanumeric or hyphens only"}};{$0:true,$1:null}}
+
+@code_entropy
+F(i)->f{H(K(a0))*5.954}
+
+@collision_prob
+F(i,i)->f{space=T(62.0,H(K(a0)));n=H(K(a1));1.0-T(2.71828,(0.0-n*n/(2.0*space)))}

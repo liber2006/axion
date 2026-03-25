@@ -1,0 +1,83 @@
+#S 0="posts" 1="status" 2="publish_at" 3="post not found" 4="published" 5="updated"
+#S 6="scheduled"
+#D A=O.dict.get D=O.re.replace G=O.list.filter H=O.http.notfound K=O.time.now P=O.list.map
+#D Q=O.dict.set T=O.time.fmt U=O.list.sortby V=O.conv.atoi X=O.str.split Y=O.str.trim
+#D Z=O.str.join
+I store
+I tags
+I search
+
+@slugify
+F(s)->s{v=O.str.lower(a0);w=D(v,"[^a-z0-9\\s-]","");x=D(w,"\\s+","-");D(x,"-+","-")|>Y}
+
+@create_post
+F(s,s,L,s)->J{v=O.hash.uuid();w=@slugify(a0);x={"id":v,"title":a0,"body":a1,"tags":a2,"author":a3,"slug":w,$1:"draft","created":K(),$5:K(),$6:false,$2:0.0,"views":0};y=store.insert_rec($0,x);L(t,a2){E(tags.link_post_tag(v,t),false)};search.index_post(x);y}
+
+@get_post
+F(s)->J{store.find_one($0,"id",a0)}
+
+@get_by_slug
+F(s)->J{store.find_one($0,"slug",a0)}
+
+@update_post
+F(s,J)->J{v=@get_post(a0);C(!v){R H($3)};w=O.dict.merge(a1,{$5:K()});C(O.dict.has(a1,"title")){w=Q(w,"slug",@slugify(A(a1,"title")))};x=store.update_rec($0,a0,w);search.remove_idx(a0);search.index_post(x);x}
+
+@delete_post
+F(s)->v{v=@get_post(a0);C(!v){R H($3)};L(t,A(v,"tags")){E(tags.unlink_post_tag(a0,t),false)};search.remove_idx(a0);store.delete_rec($0,a0)}
+
+@publish
+F(s)->J{v=@get_post(a0);C(!v){R H($3)};store.update_rec($0,a0,{$1:$4,$5:K(),$2:K()})}
+
+@unpublish
+F(s)->J{v=@get_post(a0);C(!v){R H($3)};store.update_rec($0,a0,{$1:"draft",$5:K()})}
+
+@schedule
+F(s,f)->J{v=@get_post(a0);C(!v){R H($3)};store.update_rec($0,a0,{$1:$6,$6:true,$2:a1,$5:K()})}
+
+@process_scheduled
+F()->L{v=store.load_col($0);w=G(v,\1{A(a0,$1)==$6});x=G(w,\1{A(a0,$2)<=K()});P(x,\1{@publish(A(a0,"id"))})}
+
+@list_published
+F(i,i)->J{v=store.load_col($0);w=G(v,\1{A(a0,$1)==$4});x=U(w,\1{0.0-A(a0,$2)});store.paginate(x,a0,a1)}
+
+@list_drafts
+F()->L{v=store.load_col($0);G(v,\1{A(a0,$1)=="draft"})}
+
+@list_by_author
+F(s,i,i)->J{v=store.load_col($0);w=G(v,\1{A(a0,"author")==a0});store.paginate(w,a1,a2)}
+
+@archive_by_month
+F(i,i)->L{v=store.load_col($0);w=G(v,\1{A(a0,$1)==$4});G(w,\1{x=T(A(a0,$2),"%Y");y=T(A(a0,$2),"%m");E(V(x),0)==a0&&E(V(y),0)==a1})}
+
+@archive_months
+F()->L{v=store.load_col($0);w=G(v,\1{A(a0,$1)==$4});x=P(w,\1{T(A(a0,$2),"%Y-%m")});O.list.uniq(x)|>O.list.sort|>O.list.rev}
+
+@related_posts
+F(s,i)->L{v=@get_post(a0);C(!v){R []};w=A(v,"tags");x=store.load_col($0);y=G(x,\1{A(a0,"id")!=a0&&A(a0,$1)==$4});z=P(y,\1{v1=A(a0,"tags");v2=G(v1,\1{O.list.contains(w,a0)});Q(a0,"_score",O.list.len(v2))});v3=G(z,\1{A(a0,"_score")>0});v4=U(v3,\1{0-A(a0,"_score")});O.list.slice(v4,0,a1)}
+
+@md_headers
+F(s)->s{v=D(a0,"^######\s+(.+)","<h6>$1</h6>");w=D(v,"^#####\\s+(.+)","<h5>$1</h5>");x=D(w,"^####\\s+(.+)","<h4>$1</h4>");y=D(x,"^###\\s+(.+)","<h3>$1</h3>");z=D(y,"^##\\s+(.+)","<h2>$1</h2>");D(z,"^#\\s+(.+)","<h1>$1</h1>")}
+
+@md_inline
+F(s)->s{v=D(a0,"\*\*(.+?)\*\*","<strong>$1</strong>");w=D(v,"\\*(.+?)\\*","<em>$1</em>");x=D(w,"`(.+?)`","<code>$1</code>");D(x,"\[(.+?)\]\((.+?)\)","<a href=\"$2\">$1</a>")}
+
+@md_list_item
+F(s)->s{v=D(a0,"^\s*[-*]\s+(.+)","<li>$1</li>");D(v,"^\s*\d+\.\s+(.+)","<li>$1</li>")}
+
+@md_code_blocks
+F(s)->s{D(a0,"```[\w]*\n([\s\S]*?)```","<pre><code>$1</code></pre>")}
+
+@md_paragraphs
+F(s)->s{v=X(a0,"\n\n");w=P(v,\1{x=Y(a0);O.str.starts(x,"<")?x:O.str.fmt("<p>{}</p>",x)});Z("\n",w)}
+
+@markdown_to_html
+F(s)->s{v=@md_code_blocks(a0);w=X(v,"\n");x=P(w,\1{@md_headers(a0)});y=P(x,\1{@md_inline(a0)});z=P(y,\1{@md_list_item(a0)});Z("\n",z)|>@md_paragraphs}
+
+@render_post
+F(J)->J{v=@markdown_to_html(A(a0,"body"));Q(a0,"html",v)}
+
+@increment_views
+F(s)->J{v=@get_post(a0);C(!v){R H($3)};w=A(v,"views")+1;store.update_rec($0,a0,{"views":w})}
+
+@post_summary
+F(J,i)->s{v=A(a0,"body");O.str.len(v)>a1?O.str.cat(O.str.slice(v,0,a1),"..."):v}

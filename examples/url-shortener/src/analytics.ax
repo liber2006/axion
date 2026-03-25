@@ -1,0 +1,49 @@
+#D A=O.dict.get Aa=O.dict.vals Ab=O.dict.set D=O.list.len G=O.list.map H=O.list.get
+#D K=O.list.sortby P=O.conv.atof Q=O.conv.itoa T=O.list.count U=O.list.slice V=O.time.now
+#D X=O.math.min Y=O.dict.items Z=O.list.range
+I store
+
+@track_click
+F(J,s,J)->J{click={"ts":V(),"ip":A(a2,"ip"),"ref":A(a2,"referrer"),"ua":A(a2,"user_agent"),"country":E(A(a2,"country"),"unknown")};@put_click(a0,a1,click)}
+
+@click_count
+F(J,s)->i{clicks=@get_clicks(a0,a1);D(clicks)}
+
+@clicks_over_time
+F(L,f)->L{C(D(a0)==0){R []};sorted=K(a0,\1{A(a0,"ts")});first=A(O.list.head(sorted),"ts");last=A(O.list.last(sorted),"ts");buckets=[];t=first;W(t<=last){cnt=T(sorted,\1{ts=A(a0,"ts");ts>=t==true?ts<t+a1:false});buckets=O.list.push(buckets,{"t":t,"n":cnt});t=t+a1};buckets}
+
+@top_referrers
+F(L,i)->L{refs=G(a0,\1{E(A(a0,"ref"),"direct")});grouped=@count_by(refs);items=Y(grouped);sorted=K(items,\1{0-H(a0,1)});U(sorted,0,X(a1,D(sorted)))}
+
+@top_agents
+F(L,i)->L{uas=G(a0,\1{E(A(a0,"ua"),"unknown")});grouped=@count_by(uas);items=Y(grouped);sorted=K(items,\1{0-H(a0,1)});U(sorted,0,X(a1,D(sorted)))}
+
+@geo_breakdown
+F(L)->J{countries=G(a0,\1{E(A(a0,"country"),"unknown")});@count_by(countries)}
+
+@count_by
+F(L)->J{v={};L(x,a0){C(O.dict.has(v,x)){c=A(v,x);v=Ab(v,x,c+1)}:{v=Ab(v,x,1)}};v}
+
+@hourly_dist
+F(L)->L{hours=G(Z(0,24),\1{0});L(c,a0){ts=A(c,"ts");h=O.math.floor(O.math.mod(ts/3600.0,24.0));cur=H(hours,h);hours=O.list.set(hours,h,cur+1)};hours}
+
+@daily_stats
+F(L,i)->L{now=V();days=Z(0,a1);G(days,\1{day_start=now-(P(Q(a0))+1.0)*86400.0;day_end=day_start+86400.0;cnt=T(a0,\1{ts=A(a0,"ts");ts>=day_start==true?ts<day_end:false});{"day":a0,"count":cnt}})}
+
+@unique_visitors
+F(L)->i{ips=G(a0,\1{A(a0,"ip")});D(O.list.uniq(ips))}
+
+@summary
+F(J,s)->J{clicks=@get_clicks(a0,a1);total=D(clicks);uniq=@unique_visitors(clicks);refs=@top_referrers(clicks,10);geo=@geo_breakdown(clicks);hourly=@hourly_dist(clicks);daily=@daily_stats(clicks,30);peak=@peak_hour(clicks);rate=@click_rate(clicks,3600.0);{"code":a1,"total_clicks":total,"unique_visitors":uniq,"top_referrers":refs,"geo_breakdown":geo,"hourly_distribution":hourly,"daily_stats":daily,"peak_hour":peak,"click_rate_per_hour":rate}}
+
+@global_stats
+F(J)->J{urls=A(a0,"urls");clicks=A(a0,"clicks");total_urls=O.dict.len(urls);all_clicks=Aa(clicks);total_clicks=O.list.reduce(all_clicks,\2{a0+D(a1)},0);ks=O.dict.keys(clicks);top=K(ks,\1{0-D(A(clicks,a0))});top5=U(top,0,X(5,D(top)));{"total_urls":total_urls,"total_clicks":total_clicks,"top_urls":top5}}
+
+@click_rate
+F(L,f)->f{C(D(a0)==0){R 0.0};now=V();cutoff=now-a1;recent=O.list.filter(a0,\1{A(a0,"ts")>=cutoff});P(Q(D(recent)))/a1*3600.0}
+
+@bounce_rate
+F(L)->f{C(D(a0)==0){R 0.0};ips=G(a0,\1{A(a0,"ip")});ip_counts=@count_by(ips);vals=Aa(ip_counts);singles=T(vals,\1{a0==1});P(Q(singles))/P(Q(D(vals)))}
+
+@peak_hour
+F(L)->i{C(D(a0)==0){R 0};dist=@hourly_dist(a0);mx=0;mxi=0;L(p,O.list.enum(dist)){idx=H(p,0);val=H(p,1);C(val>mx){mx=val;mxi=idx}};mxi}

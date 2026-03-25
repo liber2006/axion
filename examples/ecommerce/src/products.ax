@@ -1,0 +1,52 @@
+#S 0="price" 1="products" 2="active" 3="category" 4="Product not found"
+#D A=O.dict.has D=O.list.filter G=O.list.sortby H=O.str.lower K=O.list.push
+#D P=O.http.notfound Q=O.list.map T=O.http.ok U=O.str.contains V=O.dict.merge
+I store
+
+@create
+F(J)->J{v=@validate(a0);C(!v["valid"]){R O.http.err(O.str.fmt("Invalid: {}",O.list.join(", ",v["errors"])))}:{r=V(a0,{$2:true,"rating":0.0,"review_count":0});p=@insert($1,r);@track_price(p["id"],0.0,p[$0]);O.http.created(p)}}
+
+@get
+F(s)->J{p=@find_one($1,a0);C(p){T(p)}:{P($4)}}
+
+@list_all
+F(J)->L{ps=@load($1);ps=D(ps,\1{a0[$2]==true});C(A(a0,$3)){ps=D(ps,\1{a0[$3]==a1[$3]})}:{ps};C(A(a0,"min_price")){ps=D(ps,\1{a0[$0]>=a1["min_price"]})}:{ps};C(A(a0,"max_price")){ps=D(ps,\1{a0[$0]<=a1["max_price"]})}:{ps};ps}
+
+@update
+F(s,J)->J{old=@find_one($1,a0);C(!old){R P($4)}:{C(A(a1,$0)){C(a1[$0]!=old[$0]){@track_price(a0,old[$0],a1[$0])}}; p=@update($1,a0,a1);T(p)}}
+
+@delete
+F(s)->J{p=@find_one($1,a0);C(!p){R P($4)}:{@update($1,a0,{$2:false});T({"deleted":true})}}
+
+@search
+F(s)->L{ps=@load($1);q=H(a0);D(ps,\1{a0[$2]==true&&(U(H(a0["name"]),q)||U(H(E(a0["description"],"") ),q))})}
+
+@by_category
+F(s)->L{@find_many($1,{$3:a0,$2:true})}
+
+@sort_price
+F(L,s)->L{C(a1=="asc"){G(a0,\1{a0[$0]})}:{G(a0,\1{0-a0[$0]})}}
+
+@sort_name
+F(L)->L{G(a0,\1{H(a0["name"])})}
+
+@sort_rating
+F(L)->L{G(a0,\1{0-a0["rating"]})}
+
+@track_price
+F(s,f,f)->v{r={"product_id":a0,"old_price":a1,"new_price":a2,"changed_at":O.time.now()};@insert("price_history",r);0}
+
+@price_history
+F(s)->L{h=@find_many("price_history",{"product_id":a0});G(h,\1{a0["changed_at"]})}
+
+@bulk_import
+F(L)->L{Q(a0,\1{v=@validate(a0);C(v["valid"]){r=V(a0,{$2:true,"rating":0.0,"review_count":0});@insert($1,r)}:{{"error":v["errors"],"data":a0}}})}
+
+@batch_price
+F(J)->L{ids=O.dict.keys(a0);Q(ids,\1{pid=a0;np=O.dict.get(a1,a0);old=@find_one($1,pid);C(old){@track_price(pid,old[$0],np);@update($1,pid,{$0:np})}:{{"error":"not found","id":pid}}})}
+
+@validate
+F(J)->J{errs=[];C(!A(a0,"name")){errs=K(errs,"name required")};C(!A(a0,$0)){errs=K(errs,"price required")}:{C(a0[$0]<=0){errs=K(errs,"price must be positive")}};C(A(a0,"name")){C(O.str.len(a0["name"])<2){errs=K(errs,"name too short")}};{"valid":O.list.len(errs)==0,"errors":errs}}
+
+@categories
+F()->L{ps=@load($1);cats=Q(ps,\1{a0[$3]});O.list.uniq(cats)}

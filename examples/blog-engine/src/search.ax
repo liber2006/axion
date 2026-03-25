@@ -1,0 +1,41 @@
+#S 0="search_idx" 1="title" 2="tokens" 3="post_id"
+#D A=O.dict.get D=O.list.filter G=O.str.lower H=O.list.contains K=O.list.map
+#D P=O.str.contains Q=O.str.cat T=O.list.len U=O.list.reduce V=O.list.uniq X=O.dict.pick
+#D Y=O.dict.has
+I store
+
+@tokenize
+F(s)->L{v=G(a0);w=O.re.split(v,"[^a-z0-9]+");D(w,\1{O.str.len(a0)>2})|>V}
+
+@index_post
+F(J)->v{v=A(a0,"id");w=Q(A(a0,$1)," ");x=Q(w,A(a0,"body"));y=Q(x," ");z=Q(y,O.list.join(" ",A(a0,"tags")));v1=@tokenize(z);v2={"id":O.hash.uuid(),$3:v,$2:v1,$1:A(a0,$1),"indexed_at":O.time.now()};store.insert_rec($0,v2)}
+
+@remove_idx
+F(s)->v{v=store.load_col($0);w=D(v,\1{A(a0,$3)!=a0});store.save_col($0,w)}
+
+@search
+F(s)->L{v=@tokenize(a0);w=store.load_col($0);x=K(w,\1{y=A(a0,$2);z=D(v,\1{H(y,a0)});O.dict.set(a0,"_score",T(z))});v1=D(x,\1{A(a0,"_score")>0});v2=O.list.sortby(v1,\1{0-A(a0,"_score")});K(v2,\1{X(a0,[$3,$1,"_score"])})}
+
+@search_paginated
+F(s,i,i)->J{v=@search(a0);store.paginate(v,a1,a2)}
+
+@search_by_tag
+F(s)->L{v=store.load_col($0);D(v,\1{H(A(a0,$2),G(a0))})}
+
+@search_by_title
+F(s)->L{v=G(a0);w=store.load_col($0);D(w,\1{P(G(A(a0,$1)),v)})}
+
+@advanced_search
+F(J)->L{v=store.load_col($0);w=v;C(Y(a0,"query")){x=@tokenize(A(a0,"query"));w=D(w,\1{y=A(a0,$2);O.list.some(x,\1{H(y,a0)})})};C(Y(a0,$1)){z=G(A(a0,$1));w=D(w,\1{P(G(A(a0,$1)),z)})};K(w,\1{X(a0,[$3,$1])})}
+
+@reindex_all
+F()->v{store.save_col($0,[]);v=store.load_col("posts");L(p,v){@index_post(p)}}
+
+@search_stats
+F()->J{v=store.load_col($0);{"indexed_posts":T(v),"total_tokens":U(v,\2{a0+T(A(a1,$2))},0)}}
+
+@suggest
+F(s)->L{v=G(a0);w=store.load_col($0);x=K(w,\1{A(a0,$1)});y=D(x,\1{P(G(a0),v)});V(y)|>(\1{O.list.slice(a0,0,5)})}
+
+@highlight
+F(s,s)->s{v=@tokenize(a1);U(v,\2{O.re.replace(a0,a1,O.str.fmt("<mark>{}</mark>",a1))},a0)}

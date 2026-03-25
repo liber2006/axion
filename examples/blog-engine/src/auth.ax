@@ -1,0 +1,51 @@
+#S 0="expires" 1="pw_hash" 2="tokens" 3="users" 4="token" 5="user_id"
+#D A=O.dict.get D=O.time.now G=O.http.unauth H=O.http.notfound K=O.hash.uuid P=O.dict.omit
+I store
+
+@hash_pw
+F(s)->s{O.hash.sha256(O.str.cat("blog_salt_",a0))}
+
+@gen_token
+F()->s{K()}
+
+@register
+F(s,s,s)->J{v=@find_user(a0);C(v){R O.http.err("user exists")};w={"id":K(),"username":a0,"email":a1,$1:@hash_pw(a2),"created":D(),"role":"author"};store.insert_rec($3,w);P(w,[$1])}
+
+@find_user
+F(s)->J{store.find_one($3,"username",a0)}
+
+@find_user_by_id
+F(s)->J{store.find_one($3,"id",a0)}
+
+@authenticate
+F(s,s)->J{v=@find_user(a0);C(!v){R G("invalid credentials")};w=@hash_pw(a1);C(A(v,$1)!=w){R G("invalid credentials")};x=@gen_token();y={"id":K(),$4:x,$5:A(v,"id"),"username":a0,"created":D(),$0:D()+86400.0};store.insert_rec($2,y);{$4:x,"user":P(v,[$1]),$0:A(y,$0)}}
+
+@verify_token
+F(s)->J{v=store.find_one($2,$4,a0);C(!v){R false};C(D()>A(v,$0)){@invalidate(a0);R false};@find_user_by_id(A(v,$5))}
+
+@invalidate
+F(s)->v{v=store.find_one($2,$4,a0);C(v){store.delete_rec($2,A(v,"id"))}}
+
+@require_auth
+F(s)->J{v=@verify_token(a0);C(!v){R G("authentication required")};v}
+
+@change_pw
+F(s,s,s)->J{v=@find_user(a0);C(!v){R H("user not found")};w=@hash_pw(a1);C(A(v,$1)!=w){R G("wrong password")};store.update_rec($3,A(v,"id"),{$1:@hash_pw(a2)});{"status":"password changed"}}
+
+@cleanup_tokens
+F()->v{v=store.load_col($2);w=O.list.filter(v,\1{D()<=A(a0,$0)});store.save_col($2,w)}
+
+@list_users
+F()->L{v=store.load_col($3);O.list.map(v,\1{P(a0,[$1])})}
+
+@delete_user
+F(s)->v{v=@find_user(a0);C(v){store.delete_rec($3,A(v,"id"))}}
+
+@is_admin
+F(s)->b{v=@verify_token(a0);C(!v){R false};A(v,"role")=="admin"}
+
+@update_role
+F(s,s)->J{v=@find_user(a0);C(!v){R H("user not found")};store.update_rec($3,A(v,"id"),{"role":a1})}
+
+@token_info
+F(s)->J{v=store.find_one($2,$4,a0);C(!v){R H("token not found")};{$5:A(v,$5),$0:A(v,$0),"remaining":A(v,$0)-D()}}

@@ -1,0 +1,75 @@
+#S 0="publish_at" 1="{}\n{}\n{}" 2="%a, %d %b %Y %H:%M:%S +0000"
+#D A=O.dict.get D=O.str.fmt G=O.str.replace H=O.time.fmt K=O.list.map P=O.str.join
+#D Q=O.time.now
+I store
+I posts
+
+@site_url
+F()->s{"https://blog.example.com"}
+
+@site_title
+F()->s{"Axion Blog Engine"}
+
+@site_desc
+F()->s{"A blog powered by Axion"}
+
+@xml_escape
+F(s)->s{v=G(a0,"&","&amp;");w=G(v,"<","&lt;");x=G(w,">","&gt;");G(x,"\"","&quot;")}
+
+@rss_header
+F()->s{D("<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<rss version=\"2.0\">
+<channel>
+<title>{}</title>
+<link>{}</link>
+<description>{}</description>
+<lastBuildDate>{}</lastBuildDate>",@xml_escape(@site_title()),@site_url(),@xml_escape(@site_desc()),H(Q(),$2))}
+
+@rss_item
+F(J)->s{v=A(a0,"title");w=A(a0,"slug");x=A(a0,"body");y=A(a0,$0);z=D("{}/posts/{}",@site_url(),w);D("<item>
+<title>{}</title>
+<link>{}</link>
+<description>{}</description>
+<pubDate>{}</pubDate>
+<guid>{}</guid>
+</item>",@xml_escape(v),z,@xml_escape(posts.post_summary(a0,300)),H(y,$2),z)}
+
+@rss_footer
+F()->s{"</channel>
+</rss>"}
+
+@generate_rss
+F(i)->s{v=posts.list_published(0,a0);w=A(v,"items");x=@rss_header();y=K(w,\1{@rss_item(a0)});z=P("\n",y);D($1,x,z,@rss_footer())}
+
+@atom_header
+F()->s{D("<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<feed xmlns=\"http://www.w3.org/2005/Atom\">
+<title>{}</title>
+<link href=\"{}\" rel=\"self\"/>
+<id>{}</id>
+<updated>{}</updated>",@xml_escape(@site_title()),@site_url(),@site_url(),H(Q(),"%Y-%m-%dT%H:%M:%SZ"))}
+
+@atom_entry
+F(J)->s{v=A(a0,"title");w=A(a0,"slug");x=A(a0,"body");y=A(a0,$0);z=D("{}/posts/{}",@site_url(),w);v1=A(a0,"author");D("<entry>
+<title>{}</title>
+<link href=\"{}\"/>
+<id>{}</id>
+<updated>{}</updated>
+<author><name>{}</name></author>
+<content type=\"html\">{}</content>
+</entry>",@xml_escape(v),z,z,H(y,"%Y-%m-%dT%H:%M:%SZ"),@xml_escape(v1),@xml_escape(posts.markdown_to_html(x)))}
+
+@atom_footer
+F()->s{"</feed>"}
+
+@generate_atom
+F(i)->s{v=posts.list_published(0,a0);w=A(v,"items");x=@atom_header();y=K(w,\1{@atom_entry(a0)});z=P("\n",y);D($1,x,z,@atom_footer())}
+
+@feed_etag
+F(s)->s{O.hash.md5(a0)}
+
+@conditional_feed
+F(s,s)->J{v=M(a0){"rss":@generate_rss(20),"atom":@generate_atom(20),_:""};w=@feed_etag(v);C(w==a1){R {"status":304,"body":""}};{"status":200,"body":v,"etag":w}}
+
+@category_feed_rss
+F(s,i)->s{v=store.load_col("posts");w=O.list.filter(v,\1{O.list.contains(A(a0,"tags"),a0)&&A(a0,"status")=="published"});x=O.list.sortby(w,\1{0.0-A(a0,$0)});y=O.list.slice(x,0,a1);z=@rss_header();v1=K(y,\1{@rss_item(a0)});D($1,z,P("\n",v1),@rss_footer())}

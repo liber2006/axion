@@ -1,0 +1,57 @@
+#S 0="Error: {}" 1="User not found" 2="private" 3="message"
+#S 4="============================="
+#D A=O.io.print D=O.str.fmt G=O.list.len H=O.list.head K=O.list.get P=O.conv.itoa
+#D Q=O.list.tail T=O.str.join U=O.dict.has V=O.list.slice X=O.conv.atoi Y=O.time.fmt
+I store
+I users
+I rooms
+I messages
+I commands
+I moderation
+I notifications
+I presence
+
+@main
+F()->v{@init();args=O.env.args();C(G(args)==0){@banner();@usage();R 0};cmd=H(args);rest=Q(args);M(cmd){"register":@handle_auth(args),"login":@handle_auth(args),"room":@handle_room("",rest),"help":@usage(),_:C(O.str.starts(cmd,"--token=")){tk=O.str.slice(cmd,8,O.str.len(cmd));sess=@verify_session(tk);C(sess=={}){A("Invalid session token");R 1}:{uid=sess["user_id"];@heartbeat(uid);@set_online(uid);C(G(rest)==0){@handle_user(uid,["profile"])}:{c2=H(rest);r2=Q(rest);M(c2){"room":@handle_room(uid,r2),"msg":@handle_msg(uid,"",r2),"user":@handle_user(uid,r2),"mod":@handle_mod(uid,"",r2),"notif":@handle_notif(uid,r2),"chat":@repl(uid,C(G(r2)>0){H(r2)}:{""}),"presence":@handle_presence(uid,r2),_:{A(D("Unknown: {}",c2));@usage()}}}}}:{A(D("Unknown: {}",cmd));@usage()}};0}
+
+@init
+F()->v{@init_store();0}
+
+@banner
+F()->v{A($4);A("  Axion Chat System v1.0.0");A($4);0}
+
+@usage
+F()->v{A("Usage:");A("  register <user> <pass>     - Register new account");A("  login <user> <pass>        - Login and get token");A("  --token=<tk> room <cmd>    - Room commands (create/list/join/leave/info)");A("  --token=<tk> msg <cmd>     - Message commands (history/search/react)");A("  --token=<tk> user <cmd>    - User commands (profile/block/status)");A("  --token=<tk> mod <cmd>     - Moderation (mute/ban/warn/filter)");A("  --token=<tk> notif <cmd>   - Notifications (list/read/clear)");A("  --token=<tk> chat [room]   - Enter chat REPL");A("  --token=<tk> presence      - View online users");A("  help                       - Show this help");0}
+
+@handle_auth
+F(L)->J{cmd=H(a0);rest=Q(a0);C(G(rest)<2){A(D("Usage: {} <user> <pass>",cmd));R {"ok":false}};u=K(rest,0);p=K(rest,1);C(cmd=="register"){r=@register(u,p);C(r["ok"]){A(D("Registered! User ID: {}",r["user"]["id"]))}:{A(D($0,r["err"]))};r}:{r=@login(u,p);C(r["ok"]){A(D("Login OK! Token: {}",r["token"]))}:{A(D($0,r["err"]))};r}}
+
+@handle_room
+F(s,L)->J{C(G(a1)==0){A("Room commands: create <name> [private] | list | join <name> | leave <id> | info <id> | members <id>");R {"ok":false}};cmd=H(a1);rest=Q(a1);M(cmd){"create":{C(G(rest)<1){A("Usage: room create <name> [private]");R {"ok":false}};nm=H(rest);priv=C(G(rest)>1){K(rest,1)==$2}:{false};r=@create(nm,a0,priv);C(r["ok"]){A(D("Room '{}' created (ID: {})",nm,r["room"]["id"]))}:{A(D($0,r["err"]))};r},"list":{rs=@list_all();L(rm,rs){A(D("  {} - {} ({})",rm["id"],rm["name"],C(rm[$2]){$2}:{"public"}))};{"ok":true}},"join":{C(G(rest)<1){A("Usage: room join <name>");R {"ok":false}};nm=H(rest);rm=@get_by_name(nm);C(rm=={}){A(D("Room '{}' not found",nm));R {"ok":false}};r=@join(rm["id"],a0);C(r["ok"]){A(D("Joined '{}'",nm));@system_msg(rm["id"],D("{} joined",a0))}:{A(D($0,r["err"]))};r},"leave":{C(G(rest)<1){A("Usage: room leave <id>");R {"ok":false}};rid=H(rest);r=@leave(rid,a0);C(r["ok"]){A("Left room")}:{A(D($0,r["err"]))};r},"info":{C(G(rest)<1){A("Usage: room info <id>");R {"ok":false}};rid=H(rest);rm=@get(rid);C(rm=={}){A("Room not found")}:{A(D("Name: {}",rm["name"]));A(D("Topic: {}",rm["topic"]));A(D("Private: {}",C(rm[$2]){"yes"}:{"no"}));A(D("Members: {}",P(@member_count(rid))))};{"ok":true}},"members":{C(G(rest)<1){A("Usage: room members <id>");R {"ok":false}};rid=H(rest);ms=@members(rid);L(m,ms){st=@format_status(m["user_id"]);A(D("  {} [{}] - {}",m["user_id"],m["role"],st))};{"ok":true}},_:{A(D("Unknown room command: {}",cmd));{"ok":false}}}}
+
+@handle_msg
+F(s,s,L)->J{C(G(a2)==0){A("Msg commands: history <room> [page] | search <room> <query> | react <msg_id> <emoji> | pin <room> <msg_id> | unread <room>");R {"ok":false}};cmd=H(a2);rest=Q(a2);M(cmd){"history":{C(G(rest)<1){A("Usage: msg history <room_id> [page]");R {"ok":false}};rid=H(rest);pg=C(G(rest)>1){E(X(K(rest,1)),0)}:{0};ms=@history(rid,pg,20);L(m,ms){A(D("[{}] {}: {}",Y(m["created"],"%H:%M"),m["author"],m["content"]))};{"ok":true}},"search":{C(G(rest)<2){A("Usage: msg search <room_id> <query>");R {"ok":false}};rid=H(rest);q=T(" ",Q(rest));ms=@search(rid,q);A(D("Found {} messages",P(G(ms))));L(m,ms){A(D("  [{}] {}: {}",m["id"],m["author"],m["content"]))};{"ok":true}},"react":{C(G(rest)<2){A("Usage: msg react <msg_id> <emoji>");R {"ok":false}};mid=H(rest);em=K(rest,1);r=@add_reaction(mid,a0,em);C(r["ok"]){A(D("Reacted with {}",em))}:{A(D($0,r["err"]))};r},"pin":{C(G(rest)<2){A("Usage: msg pin <room_id> <msg_id>");R {"ok":false}};rid=H(rest);mid=K(rest,1);r=@pin(rid,mid,a0);C(r["ok"]){A("Message pinned")}:{A(D($0,r["err"]))};r},"unread":{C(G(rest)<1){A("Usage: msg unread <room_id>");R {"ok":false}};rid=H(rest);n=@unread_count(rid,a0);A(D("Unread: {}",P(n)));{"ok":true}},_:{A(D("Unknown msg command: {}",cmd));{"ok":false}}}}
+
+@handle_user
+F(s,L)->J{C(G(a1)==0){A("User commands: profile | nick <name> | status <text> | block <user> | unblock <user> | rooms");R {"ok":false}};cmd=H(a1);rest=Q(a1);M(cmd){"profile":{p=@profile(a0);C(p!={}){A(D("Name: {}",p["name"]));A(D("Nick: {}",p["nick"]));A(D("Bio: {}",p["bio"]));A(D("Status: {}",@format_status(a0)))}:{A("Profile not found")};{"ok":true}},"nick":{C(G(rest)<1){A("Usage: user nick <name>");R {"ok":false}};nk=T(" ",rest);r=@set_nick(a0,nk);C(r["ok"]){A(D("Nick set: {}",nk))}:{A(D($0,r["err"]))};r},"status":{C(G(rest)<1){A("Usage: user status <text>");R {"ok":false}};tx=T(" ",rest);@set_status_text(a0,tx);A(D("Status: {}",tx));{"ok":true}},"block":{C(G(rest)<1){A("Usage: user block <username>");R {"ok":false}};u=@get_by_name(H(rest));C(u=={}){A($1);R {"ok":false}};r=@block_user(a0,u["id"]);C(r["ok"]){A("User blocked")}:{A(D($0,r["err"]))};r},"unblock":{C(G(rest)<1){A("Usage: user unblock <username>");R {"ok":false}};u=@get_by_name(H(rest));C(u=={}){A($1);R {"ok":false}};@unblock_user(a0,u["id"]);A("User unblocked");{"ok":true}},"rooms":{rms=@user_rooms(a0);L(rid,rms){rm=@get(rid);C(rm!={}){uc=@unread_count(rid,a0);A(D("  {} - {} (unread: {})",rid,rm["name"],P(uc)))}};{"ok":true}},_:{A(D("Unknown user command: {}",cmd));{"ok":false}}}}
+
+@handle_mod
+F(s,s,L)->J{C(G(a2)==0){A("Mod commands: mute <room> <user> [min] | unmute <room> <user> | ban <room> <user> [reason] | unban <room> <user> | warn <room> <user> <reason> | warns <user> | filter add/rm/list <word> | audit <room>");R {"ok":false}};cmd=H(a2);rest=Q(a2);M(cmd){"mute":{C(G(rest)<2){R {"ok":false,"err":"Usage: mod mute <room> <user> [min]"}};rid=H(rest);u=@get_by_name(K(rest,1));C(u=={}){R {"ok":false,"err":$1}};dur=C(G(rest)>2){E(X(K(rest,2)),10)}:{10};@mute(rid,u["id"],dur);A(D("Muted for {} min",P(dur)));{"ok":true}},"unmute":{C(G(rest)<2){R {"ok":false,"err":"Usage: mod unmute <room> <user>"}};rid=H(rest);u=@get_by_name(K(rest,1));C(u=={}){R {"ok":false,"err":$1}};@unmute(rid,u["id"]);A("Unmuted");{"ok":true}},"ban":{C(G(rest)<2){R {"ok":false,"err":"Usage: mod ban <room> <user> [reason]"}};rid=H(rest);u=@get_by_name(K(rest,1));C(u=={}){R {"ok":false,"err":$1}};rsn=C(G(rest)>2){T(" ",V(rest,2,G(rest)))}:{"No reason given"};@ban(rid,u["id"],rsn);@leave(rid,u["id"]);A("Banned");{"ok":true}},"unban":{C(G(rest)<2){R {"ok":false,"err":"Usage: mod unban <room> <user>"}};rid=H(rest);u=@get_by_name(K(rest,1));C(u=={}){R {"ok":false,"err":$1}};@unban(rid,u["id"]);A("Unbanned");{"ok":true}},"warn":{C(G(rest)<3){R {"ok":false,"err":"Usage: mod warn <room> <user> <reason>"}};rid=H(rest);u=@get_by_name(K(rest,1));C(u=={}){R {"ok":false,"err":$1}};rsn=T(" ",V(rest,2,G(rest)));@warn(rid,u["id"],rsn);act=@escalate(u["id"],rid);A(D("Warned. Next action: {}",act));{"ok":true}},"warns":{C(G(rest)<1){R {"ok":false,"err":"Usage: mod warns <user>"}};u=@get_by_name(H(rest));C(u=={}){R {"ok":false,"err":$1}};ws=@get_warns(u["id"]);L(w,ws){A(D("  [{}] {}",w["room_id"],w["reason"]))};{"ok":true}},"filter":{C(G(rest)<1){R {"ok":false,"err":"Usage: mod filter add/rm/list [word]"}};sc=H(rest);M(sc){"add":{C(G(rest)<2){R {"ok":false}};@add_filter(K(rest,1));A("Filter added");{"ok":true}},"rm":{C(G(rest)<2){R {"ok":false}};@rm_filter(K(rest,1));A("Filter removed");{"ok":true}},"list":{ws=@get_filters();L(w,ws){A(D("  {}",w))};{"ok":true}},_:{"ok":false,"err":"Use: add/rm/list"}}},"audit":{C(G(rest)<1){R {"ok":false,"err":"Usage: mod audit <room>"}};es=@get_audit(H(rest));L(e,es){A(D("  [{}] {} by {} -> {}",Y(e["ts"],"%H:%M"),e["action"],e["actor"],e["target"]))};{"ok":true}},_:{A(D("Unknown mod command: {}",cmd));{"ok":false}}}}
+
+@handle_notif
+F(s,L)->J{C(G(a1)==0){A("Notif commands: list | unread | read <id> | readall | clear | prefs | setpref <key> <on/off>");R {"ok":false}};cmd=H(a1);rest=Q(a1);M(cmd){"list":{ns=@get_notifs(a0);L(n,ns){rd=C(n["read"]){""}:{"[NEW] "};A(D("  {}{}[{}] {}",rd,n["id"],n["type"],C(U(n,$3)){n[$3]}:{D("from {}",n["sender"])}))};{"ok":true}},"unread":{c=@unread_count(a0);bc=@badge_count(a0);A(D("Unread: {} (mentions:{} dms:{} invites:{} system:{})",P(c),P(bc["mentions"]),P(bc["dms"]),P(bc["invites"]),P(bc["system"])));{"ok":true}},"read":{C(G(rest)<1){R {"ok":false}};@mark_read(H(rest));A("Marked read");{"ok":true}},"readall":{@mark_all_read(a0);A("All marked read");{"ok":true}},"clear":{@clear(a0);A("Cleared");{"ok":true}},"prefs":{p=@get_prefs(a0);A(D("Mentions: {}",C(p["mentions"]){"on"}:{"off"}));A(D("DMs: {}",C(p["dms"]){"on"}:{"off"}));A(D("Invites: {}",C(p["invites"]){"on"}:{"off"}));A(D("System: {}",C(p["system"]){"on"}:{"off"}));{"ok":true}},"setpref":{C(G(rest)<2){R {"ok":false,"err":"Usage: notif setpref <key> <on/off>"}};k=H(rest);v=K(rest,1)=="on";@set_pref(a0,k,v);A(D("{} = {}",k,C(v){"on"}:{"off"}));{"ok":true}},_:{A(D("Unknown notif command: {}",cmd));{"ok":false}}}}
+
+@handle_presence
+F(s,L)->J{C(G(a1)==0){oc=@online_count();A(D("Online: {}",P(oc)));ol=@list_online();L(uid,ol){A(D("  {} - {}",uid,@format_status(uid)))};{"ok":true}}:{cmd=H(a1);M(cmd){"away":{@set_away(a0);A("Status: away");{"ok":true}},"online":{@set_online(a0);A("Status: online");{"ok":true}},"offline":{@set_offline(a0);A("Status: offline");{"ok":true}},_:{"ok":false,"err":"Use: away/online/offline"}}}}
+
+@repl
+F(s,s)->v{rid=a1;C(rid!=""){A(D("Chatting in room {}. Type /help for commands, /leave to quit.",rid))}:{A("No room selected. Use /join <room> first.")};cont=true;W(cont){@heartbeat(a0);@set_typing(rid,a0,false);pr=@prompt(a0,rid);A(pr);inp=O.str.trim(O.io.readln());C(inp==""){0}:{C(inp=="/quit"||inp=="/exit"){cont=false;@set_offline(a0);A("Goodbye!")}:{C(@is_command(inp)){r=@exec(a0,rid,inp);C(r["ok"]){C(U(r,"msg")){A(r["msg"])};C(U(r,"room_id")){rid=r["room_id"]}}:{A(D($0,r["err"]))}}:{C(rid==""){A("No room. Use /join <room>")}:{@set_typing(rid,a0,true);r=@send(rid,a0,inp,"text");C(r["ok"]){@process_mentions(rid,a0,r[$3]["id"],inp);lr=r[$3]["id"];@mark_read(rid,a0,lr)}:{A(D($0,r["err"]))}}}}}};0}
+
+@prompt
+F(s,s)->s{uc=@unread_count(a0);badges=C(uc>0){D(" [{}]",P(uc))}:{""};C(a1!=""){rm=@get(a1);rn=C(rm!={}){rm["name"]}:{"?"};tp=@get_typing(a1);tps=C(G(tp)>0){ts=O.list.filter(tp,\1{a0!=a0});C(G(ts)>0){D(" (typing: {})",T(", ",ts))}:{""}}:{""};D("[{}@{}{}{}] > ",a0,rn,badges,tps)}:{D("[{}{}] > ",a0,badges)}}
+
+@dispatch
+F(s,s,s)->J{C(@is_command(a2)){@exec(a0,a1,a2)}:{@send(a1,a0,a2,"text")}}
+
+@shutdown
+F(s)->v{@set_offline(a0);@flush();O.log.info("Shutdown complete");0}

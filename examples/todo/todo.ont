@@ -1,0 +1,7 @@
+@todo
+  load: load_tasks(str) -> list
+  save: save_tasks(str, list) -> void
+  add: add_task(list, str) -> list
+  done: complete_task(list, int) -> list
+  rm: remove_task(list, int) -> list
+  show: display_tasks(list) -> void

@@ -1,0 +1,36 @@
+@url
+  parse: parse_url(str) -> dict
+  encode: url_encode(str) -> str
+  decode: url_decode(str) -> str
+  domain: extract_domain(str) -> str
+  scheme: extract_scheme(str) -> str
+  path: extract_path(str) -> str
+  valid: is_valid_url(str) -> bool
+  normalize: normalize_url(str) -> str
+  join: join_url(str, str) -> str
+
+@shortcode
+  gen: generate_code(int) -> str
+  chars: charset() -> str
+  valid: is_valid_code(str) -> bool
+  custom_valid: is_valid_custom(str) -> bool
+
+@geo
+  lookup: ip_to_country(str) -> str
+  continent: country_to_continent(str) -> str
+
+@ratelimit
+  check: check_limit(str, int, float) -> bool
+  remaining: remaining_requests(str, int, float) -> int
+  reset_at: next_reset_time(str, float) -> float
+
+@analytics
+  incr: increment_counter(str) -> int
+  timeseries: get_timeseries(str, float, float) -> list
+  aggregate: aggregate_by(list, str) -> dict
+  top_n: top_entries(dict, int) -> list
+
+@persist
+  load_json: load_from_file(str) -> dict
+  save_json: save_to_file(str, dict) -> void
+  auto_save: schedule_save(str, dict, float) -> void

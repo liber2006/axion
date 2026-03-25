@@ -1,0 +1,21 @@
+@io
+  print: stdout(str) -> void
+  read: stdin() -> str
+  fprint: format_print(str, ..args) -> void
+
+@str
+  fmt: format(str, ..args) -> str
+  cat: concat(str, str) -> str
+  upper: uppercase(str) -> str
+  len: length(str) -> int
+
+@math
+  add: (num, num) -> num
+  sub: (num, num) -> num
+  mul: (num, num) -> num
+  div: (num, num) -> num
+  mod: (num, num) -> num
+
+@conv
+  itoa: int_to_str(int) -> str
+  atoi: str_to_int(str) -> int

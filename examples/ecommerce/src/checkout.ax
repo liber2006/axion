@@ -1,0 +1,42 @@
+#S 0="subtotal" 1="items" 2="checkout_sessions" 3="product_id" 4="shipping" 5="discounts"
+#S 6="status" 7="address_id" 8="quantity" 9="user_id"
+#D A=O.math.round D=O.http.err G=O.http.notfound H=O.dict.merge K=O.list.push P=O.list.len
+#D Q=O.str.fmt
+I store
+I cart
+I inventory
+I discounts
+I orders
+
+@start
+F(s)->J{c=@get(a0);C(P(c[$1])==0){R D("Cart is empty")};v=@validate(a0);C(!v["valid"]){R D(Q("Cart issues: {}",O.conv.json_enc(v["issues"])))};tot=@total(a0);sess={$9:a0,"cart_id":c["id"],$1:c[$1],$0:tot[$0],"item_count":tot["item_count"],$5:[],"tax":0.0,$4:0.0,"total":tot[$0],$6:"pending",$7:null,"payment":null};@insert($2,sess)}
+
+@validate
+F(s)->J{cv=@validate_items(a0);C(!cv["valid"]){R cv};c=@get(a0);issues=[];L(it,c[$1]){C(!@available(it[$3],it[$8])){issues=K(issues,{$3:it[$3],"issue":"insufficient_stock"})}};{"valid":P(issues)==0,"issues":issues}}
+
+@apply_disc
+F(J,L)->J{sub=a0[$0];ds=[];L(code,a1){r=@apply(code,{$0:sub,$1:a0[$1]});C(!O.dict.has(r,"error")){sub=E(r[$0],sub);ds=K(ds,r)}};H(a0,{$0:sub,$5:ds})}
+
+@calc_tax
+F(f,s)->f{rates={"CA":0.0725,"NY":0.08,"TX":0.0625,"FL":0.06,"WA":0.065,"OR":0.0,"default":0.05};rate=E(rates[a1],rates["default"]);A(a0*rate,2)}
+
+@calc_ship
+F(J,s)->f{cnt=E(a0["item_count"],1);M(a1){"standard":C(a0[$0]>=50.0){0.0}:{A(5.99+0.99*(cnt-1),2)},"express":A(12.99+1.99*(cnt-1),2),"overnight":A(24.99+3.99*(cnt-1),2),_:5.99}}
+
+@summary
+F(J)->J{sub=a0[$0];tax=E(a0["tax"],0.0);ship=E(a0[$4],0.0);disc=O.list.reduce(E(a0[$5],[]),\2{a0+E(a1["discount"],0.0)},0.0);tot=A(sub+tax+ship,2);H(a0,{$0:sub,"total_discount":disc,"tax":tax,$4:ship,"total":tot})}
+
+@confirm
+F(J)->J{C(a0[$6]!="pending"){R D("Session not pending")};L(it,a0[$1]){ok=@reserve(it[$3],it[$8]);C(!ok){R D(Q("Cannot reserve {}",it[$3]))}};s=@summary(a0);ord=@create_order({$9:s[$9],$1:s[$1],$0:s[$0],"tax":s["tax"],$4:s[$4],"total":s["total"],$5:s[$5],$7:s[$7],"payment":s["payment"]});@clear(s[$9]);@update($2,a0["id"],{$6:"confirmed","order_id":ord["id"]});L(it,s[$1]){@deduct(it[$3],it[$8])};O.http.created(ord)}
+
+@cancel
+F(s)->v{sess=@find_one($2,a0);C(sess&&sess[$6]=="pending"){L(it,sess[$1]){@release(it[$3],it[$8])};@update($2,a0,{$6:"cancelled"})};0}
+
+@set_address
+F(s,s)->J{sess=@find_one($2,a0);C(!sess){R G("Session not found")};@update($2,a0,{$7:a1})}
+
+@set_payment
+F(s,J)->J{sess=@find_one($2,a0);C(!sess){R G("Session not found")};@update($2,a0,{"payment":a1})}
+
+@estimate
+F(s)->J{tot=@total(a0);sub=tot[$0];tax=@calc_tax(sub,"default");ship=@calc_ship(tot,"standard");{$0:sub,"tax":tax,$4:ship,"estimated_total":A(sub+tax+ship,2)}}

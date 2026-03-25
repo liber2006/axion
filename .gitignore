@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Rust
+**/target/
+
+# Node
+**/node_modules/
+
+# OS
+.DS_Store
+
+# Editor
+*.swp
+*.swo
+*~
+
+# Draft articles
+medium-post*.md
+atp-medium.md
+skeleton.md

@@ -1,0 +1,19 @@
+@io
+  print: stdout(str) -> void
+
+@str
+  fmt: format(str, ..args) -> str
+
+@http
+  ok: response_200(J) -> J
+  err: response_400(str) -> J
+  notfound: response_404(str) -> J
+
+@db
+  find: query_one(str, ..args) -> J
+  findall: query_many(str, ..args) -> L
+  insert: insert_one(str, J) -> J
+
+@validate
+  email: check_email(str) -> b
+  nonempty: check_not_empty(str) -> b

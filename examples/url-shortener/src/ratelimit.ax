@@ -1,0 +1,41 @@
+#S 0="rates"
+#D A=O.dict.get D=O.dict.set G=O.time.now H=O.list.len K=O.list.filter P=O.dict.has
+#D Q=O.dict.del
+@init
+F(i,f)->J{{"max_req":a0,"window":a1,"custom":{}}}
+
+@get_default_config
+F()->J{@init(60,60.0)}
+
+@check
+F(J,s,J)->J{evts=@get_events(a0,a1);lim=@get_limit(a2,a1);w=A(a2,"window");now=G();recent=K(evts,\1{a0>now-w});cnt=H(recent);allowed=cnt<lim;rem=O.math.max(0,lim-cnt);reset=C(H(recent)>0){O.list.head(recent)+w}:{now+w};{"allowed":allowed,"remaining":rem,"reset_at":reset,"count":cnt}}
+
+@record
+F(J,s)->J{now=G();rates=A(a0,$0);existing=C(P(rates,a1)){A(rates,a1)}:{[]};existing=O.list.push(existing,now);rates=D(rates,a1,existing);D(a0,$0,rates)}
+
+@get_events
+F(J,s)->L{rates=A(a0,$0);C(P(rates,a1)){A(rates,a1)}:{[]}}
+
+@cleanup_old
+F(J,f)->J{rates=A(a0,$0);now=G();ks=O.dict.keys(rates);v=rates;L(k,ks){evts=A(v,k);filtered=K(evts,\1{a0>now-a1});C(H(filtered)==0){v=Q(v,k)}:{v=D(v,k,filtered)}};D(a0,$0,v)}
+
+@remaining
+F(J,s,J)->i{r=@check(a0,a1,a2);A(r,"remaining")}
+
+@is_limited
+F(J,s,J)->b{r=@check(a0,a1,a2);A(r,"allowed")==false}
+
+@reset_ip
+F(J,s)->J{rates=A(a0,$0);rates=Q(rates,a1);D(a0,$0,rates)}
+
+@reset_all
+F(J)->J{D(a0,$0,{})}
+
+@window_count
+F(L,f)->i{now=G();recent=K(a0,\1{a0>now-a1});H(recent)}
+
+@set_custom
+F(J,s,i)->J{custom=A(a0,"custom");custom=D(custom,a1,a2);D(a0,"custom",custom)}
+
+@get_limit
+F(J,s)->i{custom=A(a0,"custom");C(P(custom,a1)){A(custom,a1)}:{A(a0,"max_req")}}

@@ -1,0 +1,185 @@
+{
+  "projects": {
+    "url-shortener": {
+      "Axion (.ax)": {
+        "files": 6,
+        "lines": 172,
+        "tokens": 5111,
+        "bytes": 17981
+      },
+      "Python": {
+        "files": 6,
+        "lines": 592,
+        "tokens": 6600,
+        "bytes": 23566,
+        "ratios": {
+          "token_ratio": 1.29,
+          "line_ratio": 3.44,
+          "byte_ratio": 1.31
+        }
+      },
+      "TypeScript": {
+        "files": 7,
+        "lines": 640,
+        "tokens": 5740,
+        "bytes": 22128,
+        "ratios": {
+          "token_ratio": 1.12,
+          "line_ratio": 3.72,
+          "byte_ratio": 1.23
+        }
+      },
+      "Rust": {
+        "files": 7,
+        "lines": 883,
+        "tokens": 8483,
+        "bytes": 33239,
+        "ratios": {
+          "token_ratio": 1.66,
+          "line_ratio": 5.13,
+          "byte_ratio": 1.85
+        }
+      }
+    },
+    "blog-engine": {
+      "Axion (.ax)": {
+        "files": 8,
+        "lines": 331,
+        "tokens": 6958,
+        "bytes": 24527
+      },
+      "Python": {
+        "files": 8,
+        "lines": 792,
+        "tokens": 8716,
+        "bytes": 31496,
+        "ratios": {
+          "token_ratio": 1.25,
+          "line_ratio": 2.39,
+          "byte_ratio": 1.28
+        }
+      },
+      "TypeScript": {
+        "files": 9,
+        "lines": 777,
+        "tokens": 7284,
+        "bytes": 27183,
+        "ratios": {
+          "token_ratio": 1.05,
+          "line_ratio": 2.35,
+          "byte_ratio": 1.11
+        }
+      },
+      "Rust": {
+        "files": 9,
+        "lines": 1114,
+        "tokens": 10864,
+        "bytes": 40144,
+        "ratios": {
+          "token_ratio": 1.56,
+          "line_ratio": 3.37,
+          "byte_ratio": 1.64
+        }
+      }
+    },
+    "ecommerce": {
+      "Axion (.ax)": {
+        "files": 10,
+        "lines": 284,
+        "tokens": 8420,
+        "bytes": 29621
+      },
+      "Python": {
+        "files": 10,
+        "lines": 1565,
+        "tokens": 19110,
+        "bytes": 70614,
+        "ratios": {
+          "token_ratio": 2.27,
+          "line_ratio": 5.51,
+          "byte_ratio": 2.38
+        }
+      },
+      "TypeScript": {
+        "files": 11,
+        "lines": 1280,
+        "tokens": 14652,
+        "bytes": 56288,
+        "ratios": {
+          "token_ratio": 1.74,
+          "line_ratio": 4.51,
+          "byte_ratio": 1.9
+        }
+      },
+      "Rust": {
+        "files": 11,
+        "lines": 1832,
+        "tokens": 20123,
+        "bytes": 76671,
+        "ratios": {
+          "token_ratio": 2.39,
+          "line_ratio": 6.45,
+          "byte_ratio": 2.59
+        }
+      }
+    },
+    "chat-system": {
+      "Axion (.ax)": {
+        "files": 9,
+        "lines": 352,
+        "tokens": 10737,
+        "bytes": 37761
+      },
+      "Python": {
+        "files": 9,
+        "lines": 1452,
+        "tokens": 16518,
+        "bytes": 64444,
+        "ratios": {
+          "token_ratio": 1.54,
+          "line_ratio": 4.12,
+          "byte_ratio": 1.71
+        }
+      },
+      "TypeScript": {
+        "files": 10,
+        "lines": 1418,
+        "tokens": 14842,
+        "bytes": 56243,
+        "ratios": {
+          "token_ratio": 1.38,
+          "line_ratio": 4.03,
+          "byte_ratio": 1.49
+        }
+      },
+      "Rust": {
+        "files": 10,
+        "lines": 1703,
+        "tokens": 17981,
+        "bytes": 67108,
+        "ratios": {
+          "token_ratio": 1.67,
+          "line_ratio": 4.84,
+          "byte_ratio": 1.78
+        }
+      }
+    }
+  },
+  "averages": {
+    "vs_Python": {
+      "avg_token_ratio": 1.59,
+      "avg_line_ratio": 3.87,
+      "avg_byte_ratio": 1.67
+    },
+    "vs_TypeScript": {
+      "avg_token_ratio": 1.32,
+      "avg_line_ratio": 3.65,
+      "avg_byte_ratio": 1.43
+    },
+    "vs_Rust": {
+      "avg_token_ratio": 1.82,
+      "avg_line_ratio": 4.95,
+      "avg_byte_ratio": 1.96
+    }
+  }
+}

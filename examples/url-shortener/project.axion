@@ -1,0 +1,24 @@
+[project]
+name = url-shortener
+version = 0.1.0
+entry = main
+
+[ontology]
+std = true
+custom = ["url.ont"]
+
+[modules]
+main = src/main.ax
+routes = src/routes.ax
+store = src/store.ax
+analytics = src/analytics.ax
+shortener = src/shortener.ax
+ratelimit = src/ratelimit.ax
+
+[specs]
+main = specs/main.spec
+routes = specs/routes.spec
+store = specs/store.spec
+analytics = specs/analytics.spec
+shortener = specs/shortener.spec
+ratelimit = specs/ratelimit.spec

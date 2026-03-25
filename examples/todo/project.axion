@@ -1,0 +1,18 @@
+[project]
+name = todo
+version = 0.1.0
+entry = main
+
+[ontology]
+std = true
+custom = ["todo.ont"]
+
+[modules]
+main = src/main.ax
+store = src/store.ax
+ui = src/ui.ax
+
+[specs]
+main = specs/main.spec
+store = specs/store.spec
+ui = specs/ui.spec
